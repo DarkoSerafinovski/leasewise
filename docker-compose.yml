@@ -1,0 +1,76 @@
+version: "3.8"
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: leasewise-db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: lozinka
+      POSTGRES_DB: leasewise
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - leasewise-network
+
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: leasewise-pgadmin
+    restart: always
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: lozinka
+    ports:
+      - "5050:80"
+    depends_on:
+      - db
+    networks:
+      - leasewise-network
+
+  backend:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: leasewise-backend
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./server:/app
+      - /app/node_modules
+    env_file:
+      - ./server/.env
+    depends_on:
+      - db
+    networks:
+      - leasewise-network
+
+  frontend:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: leasewise-frontend
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./client:/app
+      - /app/node_modules
+    environment:
+      - NODE_ENV=development
+      - NEXT_PUBLIC_API_URL=http://localhost:3000
+      - WATCHPACK_POLLING=true
+    depends_on:
+      - backend
+    networks:
+      - leasewise-network
+
+volumes:
+  postgres_data:
+    external: true
+    name: server_postgres_data
+
+networks:
+  leasewise-network:
+    driver: bridge

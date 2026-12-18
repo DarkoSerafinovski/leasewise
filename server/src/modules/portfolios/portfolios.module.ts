@@ -1,10 +1,20 @@
 import { Module } from '@nestjs/common';
-import { PortfoliosService } from './portfolios.service';
-import { PortfoliosController } from './portfolios.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { InvestmentPortfolio } from './entities/investment-portfolio.entity';
-import { PortfolioComposition } from './entities/portfolio-composition.entity';
-import { SelfFundingProgram } from './entities/self-funding-program.entity';
+import { InvestmentPortfolio } from '../../common/entities/investment-portfolio.entity';
+import { PortfolioComposition } from '../../common/entities/portfolio-composition.entity';
+import { SelfFundingProgram } from '../../common/entities/self-funding-program.entity';
+import { CreatePortfolioController } from './features/createPortfolio/create-portfolio.controller';
+import { CreatePortfolioHandler } from './features/createPortfolio/create-portfolio.handler';
+import { FindOnePortfolioController } from './features/findOnePortfolio/find-one-portfolio.controller';
+import { FindOnePortfolioHandler } from './features/findOnePortfolio/find-one-portfolio.handler';
+import { FindAllPortfoliosHandler } from './features/findAllPortfolios/find-all-portfolios.handler';
+import { FindAllPortfoliosController } from './features/findAllPortfolios/find-all-portfolios.controller';
+import { UpdatePortfolioController } from './features/updatePortfolio/update-portfolio.controller';
+import { UpdatePortfolioHandler } from './features/updatePortfolio/update-portfolio.handler';
+import { DeletePortfolioController } from './features/removePortfolio/delete-portfolio.controller';
+import { DeletePortfolioHandler } from './features/removePortfolio/delete-portfolio.handler';
+import { ToggleActivePortfolioHandler } from './features/toggleActiveStatus/toggle-active-portfolio.handler';
+import { ToggleActivePortfolioController } from './features/toggleActiveStatus/toggle-active-portfolio.controller';
 
 @Module({
   imports: [
@@ -14,8 +24,22 @@ import { SelfFundingProgram } from './entities/self-funding-program.entity';
       SelfFundingProgram,
     ]),
   ],
-  controllers: [PortfoliosController],
-  providers: [PortfoliosService],
-  exports: [TypeOrmModule, PortfoliosService],
+  controllers: [
+    CreatePortfolioController,
+    FindAllPortfoliosController,
+    FindOnePortfolioController,
+    UpdatePortfolioController,
+    DeletePortfolioController,
+    ToggleActivePortfolioController,
+  ],
+  providers: [
+    CreatePortfolioHandler,
+    FindOnePortfolioHandler,
+    FindAllPortfoliosHandler,
+    UpdatePortfolioHandler,
+    DeletePortfolioHandler,
+    ToggleActivePortfolioHandler,
+  ],
+  exports: [TypeOrmModule],
 })
 export class PortfoliosModule {}

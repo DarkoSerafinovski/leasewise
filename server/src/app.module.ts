@@ -16,6 +16,10 @@ import { FinancialProductsModule } from './modules/financial-products/financial-
 import { CreditScoreModule } from './modules/credit-score/credit-score.module';
 import { InvestmentsModule } from './modules/investments/investments.module';
 import { PortfoliosModule } from './modules/portfolios/portfolios.module';
+import { SimulationsModule } from './modules/simulations/simulations.module';
+import { IndexRatesModule } from './modules/index-rates/index-rates.module';
+import { ProvidersModule } from './modules/providers/providers.module';
+import { AiAnalysisModule } from './modules/ai/ai.modules';
 
 @Module({
   imports: [
@@ -45,6 +49,10 @@ import { PortfoliosModule } from './modules/portfolios/portfolios.module';
     CreditScoreModule,
     InvestmentsModule,
     PortfoliosModule,
+    SimulationsModule,
+    IndexRatesModule,
+    ProvidersModule,
+    AiAnalysisModule,
   ],
   controllers: [AppController],
   providers: [{ provide: APP_GUARD, useClass: JwtAuthGuard }, AppService],

@@ -7,7 +7,7 @@ import {
   IsBoolean,
   IsOptional,
 } from 'class-validator';
-import { UserRole, AuthMethod } from '../entities/user.entity';
+import { UserRole, AuthMethod } from '../../../common/entities/user.entity';
 
 export class CreateUserDto {
   @IsEmail({}, { message: 'Morate uneti validnu email adresu' })
