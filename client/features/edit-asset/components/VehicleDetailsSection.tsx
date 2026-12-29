@@ -3,6 +3,7 @@ import { AssetDetails } from "../../assets-catalog/types/assets";
 import { Car, Calendar } from "lucide-react";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
+import { BodyTypePicker } from "@/features/assets-catalog/components/BodyTypePicker";
 
 export enum FuelType {
   PETROL = "petrol",
@@ -22,26 +23,28 @@ export const VehicleDetailsSection: React.FC<VehicleDetailsSectionProps> = ({
 }) => {
   const fuelOptions = [
     { value: "", label: "Izaberite tip goriva...", disabled: true },
-    { value: FuelType.PETROL, label: "Benzin (Petrol)" },
-    { value: FuelType.DIESEL, label: "Dizel (Diesel)" },
-    { value: FuelType.ELECTRIC, label: "Električni (Electric)" },
-    { value: FuelType.HYBRID, label: "Hibrid (Hybrid)" },
+    { value: FuelType.PETROL, label: "Benzin" },
+    { value: FuelType.DIESEL, label: "Dizel" },
+    { value: FuelType.ELECTRIC, label: "Električni" },
+    { value: FuelType.HYBRID, label: "Hibrid" },
   ];
 
   const vehicle = selectedAsset.vehicle;
 
   return (
-    <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-6 lg:p-8 backdrop-blur-sm space-y-6">
-      <div className="border-b border-slate-800 pb-2">
-        <h2 className="text-xl font-bold text-white">Detalji vozila</h2>
-        <p className="text-sm text-slate-400 mt-1">
+    <div className="space-y-6 border-t-2 border-foreground pt-5">
+      <div>
+        <h2 className="text-2xl font-extrabold tracking-tight">
+          Detalji vozila
+        </h2>
+        <p className="mt-1 text-subtle">
           Izmenite specifične karakteristike i podatke o vozilu.
         </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Input
-          label="Proizvođač (Make)"
+          label="Proizvođač"
           icon={Car}
           type="text"
           value={vehicle?.make || ""}
@@ -76,6 +79,12 @@ export const VehicleDetailsSection: React.FC<VehicleDetailsSectionProps> = ({
           }
         />
       </div>
+
+      <BodyTypePicker
+        legend="Karoserija"
+        selected={vehicle ? [vehicle.body_type] : []}
+        onChange={([bodyType]) => onChange("vehicle.body_type", bodyType)}
+      />
     </div>
   );
 };

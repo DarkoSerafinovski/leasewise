@@ -7,34 +7,41 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './modules/auth/auth.module';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
+import { RolesGuard } from './modules/auth/guards/roles.guard';
 import { DocumentsModule } from './modules/documents/documents.module';
 import { ProfilesModule } from './modules/profiles/profiles.module';
 import { AssetsModule } from './modules/assets/assets.module';
 import { MarketModule } from './modules/market/market.module';
 import { MaintenancesModule } from './modules/maintenances/maintenances.module';
 import { FinancialProductsModule } from './modules/financial-products/financial-products.module';
-import { CreditScoreModule } from './modules/credit-score/credit-score.module';
 import { InvestmentsModule } from './modules/investments/investments.module';
 import { PortfoliosModule } from './modules/portfolios/portfolios.module';
 import { SimulationsModule } from './modules/simulations/simulations.module';
 import { IndexRatesModule } from './modules/index-rates/index-rates.module';
 import { ProvidersModule } from './modules/providers/providers.module';
 import { AiAnalysisModule } from './modules/ai/ai.modules';
+import { validateEnv } from './config/env.validation';
+import { MIGRATIONS_GLOB } from './database/typeorm.options';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
+    ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: (configService: ConfigService) => ({
         type: 'postgres',
-        host: configService.get<string>('DB_HOST'),
-        port: configService.get<number>('DB_PORT'),
-        username: configService.get<string>('DB_USERNAME'),
-        password: configService.get<string>('DB_PASSWORD'),
-        database: configService.get<string>('DB_DATABASE'),
+        host: configService.getOrThrow<string>('DB_HOST'),
+        port: configService.getOrThrow<number>('DB_PORT'),
+        username: configService.getOrThrow<string>('DB_USERNAME'),
+        password: configService.getOrThrow<string>('DB_PASSWORD'),
+        database: configService.getOrThrow<string>('DB_DATABASE'),
         autoLoadEntities: true,
-        synchronize: true,
+        // Korak 3A: šema ide kroz migracije (idempotentne, bezbedne i nad bazom
+        // koju je ranije napravio synchronize). synchronize samo uz DB_SYNCHRONIZE=true.
+        synchronize: configService.getOrThrow<boolean>('DB_SYNCHRONIZE'),
+        migrations: [MIGRATIONS_GLOB],
+        migrationsTableName: 'migrations',
+        migrationsRun: configService.getOrThrow<boolean>('DB_MIGRATIONS_RUN'),
       }),
       inject: [ConfigService],
     }),
@@ -46,7 +53,6 @@ import { AiAnalysisModule } from './modules/ai/ai.modules';
     MarketModule,
     MaintenancesModule,
     FinancialProductsModule,
-    CreditScoreModule,
     InvestmentsModule,
     PortfoliosModule,
     SimulationsModule,
@@ -55,6 +61,11 @@ import { AiAnalysisModule } from './modules/ai/ai.modules';
     AiAnalysisModule,
   ],
   controllers: [AppController],
-  providers: [{ provide: APP_GUARD, useClass: JwtAuthGuard }, AppService],
+  providers: [
+    // Order matters: JwtAuthGuard populates request.user before RolesGuard runs.
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
+    AppService,
+  ],
 })
 export class AppModule {}

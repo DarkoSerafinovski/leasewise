@@ -17,12 +17,12 @@ export const SelfFundingSection: React.FC<SelfFundingSectionProps> = ({
   if (!program) return null;
 
   return (
-    <div className="rounded-2xl bg-white border border-slate-200 p-6 space-y-6 shadow-sm text-slate-900">
-      <div className="border-b border-slate-200 pb-3.5">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-cyan-700 block mb-1">
+    <div className="rounded-2xl bg-card border border-border p-6 space-y-6 text-foreground">
+      <div className="border-b border-border pb-3.5">
+        <span className="text-xs font-bold text-info block mb-1">
           Self-Funding program
         </span>
-        <h3 className="text-xl font-bold text-slate-900 tracking-tight">
+        <h3 className="text-xl font-bold text-foreground tracking-tight">
           Detalji samofinansiranja
         </h3>
       </div>
@@ -33,7 +33,8 @@ export const SelfFundingSection: React.FC<SelfFundingSectionProps> = ({
             key === "id" ||
             key === "simulationId" ||
             key === "simulation_id" ||
-            (typeof value === "object" && value !== null)
+            // i null: starije simulacije nemaju sve analize
+            typeof value === "object"
           ) {
             return null;
           }
@@ -41,7 +42,7 @@ export const SelfFundingSection: React.FC<SelfFundingSectionProps> = ({
           const label = translationMap[key] || formatKeyLabel(key);
           const numericValue = Number(value);
 
-          let textColor = "text-slate-900";
+          let textColor = "text-foreground";
           if (!isNaN(numericValue) && numericValue !== 0) {
             const lowerKey = key.toLowerCase();
             if (
@@ -50,17 +51,16 @@ export const SelfFundingSection: React.FC<SelfFundingSectionProps> = ({
               lowerKey.includes("benefit") ||
               lowerKey.includes("profit")
             ) {
-              textColor =
-                numericValue > 0 ? "text-emerald-700" : "text-rose-700";
+              textColor = numericValue > 0 ? "text-success" : "text-danger";
             }
           }
 
           return (
             <div
               key={key}
-              className="bg-slate-50/80 border border-slate-200 p-4 rounded-xl space-y-1 shadow-2xs hover:border-slate-300 transition-colors"
+              className="bg-muted/80 border border-border p-4 rounded-xl space-y-1 hover:border-input transition-colors"
             >
-              <span className="text-xs font-medium text-slate-500 block">
+              <span className="text-xs font-medium text-muted-foreground block">
                 {label}
               </span>
               <span className={`text-base font-bold ${textColor}`}>

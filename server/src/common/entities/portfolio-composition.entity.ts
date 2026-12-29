@@ -1,13 +1,16 @@
 import {
-  Entity,
-  PrimaryGeneratedColumn,
   Column,
-  ManyToOne,
+  Entity,
+  Index,
   JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn,
 } from 'typeorm';
 import { InvestmentPortfolio } from './investment-portfolio.entity';
 import { MarketInstrument } from './market-instrument.entity';
 
+@Index('IDX_portfolio_compositions_portfolio_id', ['portfolio_id'])
+@Index('IDX_portfolio_compositions_instrument_id', ['instrument_id'])
 @Entity('portfolio_compositions')
 export class PortfolioComposition {
   @PrimaryGeneratedColumn('uuid')

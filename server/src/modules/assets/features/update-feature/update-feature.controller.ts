@@ -3,13 +3,11 @@ import {
   Put,
   Param,
   Body,
-  UseGuards,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
 import { UpdateFeatureHandler } from './update-feature.handler';
 
-import { RolesGuard } from 'src/modules/auth/guards/roles.guard';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { UpdateFeatureDto } from './update-feature.dto';
 
@@ -18,7 +16,6 @@ export class UpdateFeatureController {
   constructor(private readonly updateFeatureHandler: UpdateFeatureHandler) {}
 
   @Put('features/:id')
-  @UseGuards(RolesGuard)
   @Roles('admin')
   @HttpCode(HttpStatus.OK)
   async update(

@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { authService } from "@/services/authService";
 import axios from "axios";
 import { LoginFormData } from "../types/login";
+import { getReturnPath } from "@/lib/return-path";
 
 export function useLoginForm() {
   const [isLoading, setIsLoading] = useState(false);
@@ -20,6 +21,11 @@ export function useLoginForm() {
     },
   });
 
+  const [email, password] = useWatch({
+    control: methods.control,
+    name: ["email", "password"],
+  });
+
   const onSubmit = methods.handleSubmit(async (data: LoginFormData) => {
     setIsLoading(true);
     setError(null);
@@ -27,9 +33,13 @@ export function useLoginForm() {
     try {
       const response = await authService.login(data);
 
-      login(response.access_token, response.user);
+      login(response.user);
 
-      router.push("/");
+      router.push(
+        response.user.role === "admin"
+          ? "/admin"
+          : (getReturnPath() ?? "/dashboard"),
+      );
     } catch (err) {
       if (axios.isAxiosError(err)) {
         const serverMessage = err.response?.data?.message;
@@ -56,5 +66,6 @@ export function useLoginForm() {
     onSubmit,
     isLoading,
     error,
+    progress: (Number(Boolean(email)) + Number(Boolean(password))) / 2,
   };
 }

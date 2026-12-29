@@ -1,13 +1,33 @@
-import { IsArray, IsString, IsNumber } from 'class-validator';
+import { IsInt, Max, Min } from 'class-validator';
+import {
+  MAX_QUIZ_ANSWER,
+  type RiskQuizAnswers,
+} from 'src/common/finance/risk-quiz';
 
-export class UpsertInvestmentProfileDto {
-  @IsNumber()
-  risk_tolerance_id!: number;
+/** Odgovori iz upitnika; nivo rizika i iskustva određuje server. */
+export class UpsertInvestmentProfileDto implements RiskQuizAnswers {
+  @IsInt()
+  @Min(0)
+  @Max(MAX_QUIZ_ANSWER)
+  lossReaction!: number;
 
-  @IsNumber()
-  experience_level_id!: number;
+  @IsInt()
+  @Min(0)
+  @Max(MAX_QUIZ_ANSWER)
+  outcomeRange!: number;
 
-  @IsArray()
-  @IsString({ each: true })
-  preferred_asset_classes!: string[];
+  @IsInt()
+  @Min(0)
+  @Max(MAX_QUIZ_ANSWER)
+  horizon!: number;
+
+  @IsInt()
+  @Min(0)
+  @Max(MAX_QUIZ_ANSWER)
+  lossCapacity!: number;
+
+  @IsInt()
+  @Min(0)
+  @Max(MAX_QUIZ_ANSWER)
+  experience!: number;
 }

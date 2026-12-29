@@ -1,57 +1,48 @@
-import { FinancialProductSummary } from "@/features/financial-products/types/financialProductsTypes";
-import { useState, useCallback } from "react";
-import { GetEligibleProductsFilterDto } from "../types/product";
+import { useEffect, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { AxiosError } from "axios";
+import { queryKeys } from "@/lib/query-keys";
+import type {
+  EligibleProduct,
+  EligibleProductFilters,
+  OfferTerms,
+} from "../types/product";
 
-export function useEligibleProducts(assetId: string) {
-  const [products, setProducts] = useState<FinancialProductSummary[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
+const DEBOUNCE_MS = 250;
 
-  const fetchEligibleProducts = useCallback(
-    async (filters: GetEligibleProductsFilterDto = {}) => {
-      try {
-        setLoading(true);
-        setError(null);
+/** Ponude za vozilo; rata stiže sa servera kada korisnik zastane sa klizačem. */
+export function useEligibleProducts(
+  assetId: string | null,
+  filters: EligibleProductFilters,
+  terms: OfferTerms,
+) {
+  const params = new URLSearchParams({
+    downPaymentPct: String(terms.downPaymentPct),
+    tenureMonths: String(terms.tenureMonths),
+  });
+  if (filters.productType) params.set("productType", filters.productType);
+  if (filters.providerId) params.set("providerId", filters.providerId);
+  const search = params.toString();
+  const [settledSearch, setSettledSearch] = useState(search);
 
-        const params = new URLSearchParams();
-        if (filters.productType)
-          params.append("productType", filters.productType);
-        if (filters.currency) params.append("currency", filters.currency);
-        if (filters.providerId) params.append("providerId", filters.providerId);
-        if (filters.maxDownPaymentPct !== undefined) {
-          params.append("maxDownPaymentPct", String(filters.maxDownPaymentPct));
-        }
-        if (filters.maxTenureMonths !== undefined) {
-          params.append("maxTenureMonths", String(filters.maxTenureMonths));
-        }
+  useEffect(() => {
+    const timer = setTimeout(() => setSettledSearch(search), DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [search]);
 
-        const queryString = params.toString();
-        const url = `/financial-products/${assetId}/eligible-products${queryString ? `?${queryString}` : ""}`;
-
-        const response = await api.get<FinancialProductSummary[]>(url);
-        setProducts(response.data);
-      } catch (err: unknown) {
-        const message =
-          err instanceof AxiosError
-            ? err.response?.data?.message || err.message
-            : err instanceof Error
-              ? err.message
-              : "Greška prilikom učitavanja odgovarajućih finansijskih proizvoda.";
-
-        setError(message);
-      } finally {
-        setLoading(false);
-      }
+  return useQuery({
+    queryKey: queryKeys.financialProducts.eligible(
+      assetId ?? "",
+      settledSearch,
+    ),
+    enabled: Boolean(assetId),
+    queryFn: async () => {
+      const { data } = await api.get<EligibleProduct[]>(
+        `/financial-products/${assetId}/eligible-products?${settledSearch}`,
+      );
+      return data;
     },
-    [assetId],
-  );
-
-  return {
-    products,
-    loading,
-    error,
-    fetchEligibleProducts,
-  };
+    // Prethodne ponude ostaju na ekranu dok stižu nove.
+    placeholderData: keepPreviousData,
+  });
 }

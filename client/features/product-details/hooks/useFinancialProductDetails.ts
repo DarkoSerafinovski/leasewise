@@ -1,75 +1,32 @@
-"use client";
-
-import { useState, useCallback } from "react";
-import {
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import { queryKeys } from "@/lib/query-keys";
+import type {
   FinancialProductDetails,
   UpdateFullProductDto,
 } from "../types/product-details-types";
-import { api } from "@/lib/api";
-import axios from "axios";
 
-export function useFinancialProductDetails() {
-  const [product, setProduct] = useState<FinancialProductDetails | null>(null);
-  const [loading, setLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchProductById = useCallback(async (id: string) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await api.get<FinancialProductDetails>(
+export function useFinancialProduct(id: string) {
+  return useQuery({
+    queryKey: queryKeys.financialProducts.detail(id),
+    queryFn: async () => {
+      const { data } = await api.get<FinancialProductDetails>(
         `/financial-products/${id}`,
       );
-      setProduct(response.data);
-    } catch (err: unknown) {
-      console.error("Detaljna greška pri učitavanju proizvoda:", err);
-
-      const errorMessage =
-        err instanceof Error
-          ? err.message
-          : "Neuspešno učitavanje detalja finansijskog proizvoda.";
-      setError(errorMessage);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  const updateProduct = useCallback(
-    async (id: string, dto: UpdateFullProductDto) => {
-      console.log(dto);
-      setLoading(true);
-      setError(null);
-      try {
-        const response = await api.patch<FinancialProductDetails>(
-          `/financial-products/${id}`,
-          dto,
-        );
-        setProduct(response.data);
-        return response.data;
-      } catch (err: unknown) {
-        console.error("Greška pri ažuriranju proizvoda:", err);
-
-        let errorMessage = "Neuspešno čuvanje izmena na proizvodu.";
-        if (axios.isAxiosError(err)) {
-          errorMessage = err.response?.data?.message || errorMessage;
-        } else if (err instanceof Error) {
-          errorMessage = err.message;
-        }
-
-        setError(errorMessage);
-        throw err;
-      } finally {
-        setLoading(false);
-      }
+      return data;
     },
-    [],
-  );
+  });
+}
 
-  return {
-    product,
-    loading,
-    error,
-    fetchProductById,
-    updateProduct,
-  };
+export function useUpdateFinancialProduct(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (dto: UpdateFullProductDto) =>
+      (await api.patch(`/financial-products/${id}`, dto)).data,
+    // Menjaju se i rate u ponudama za vozila.
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.financialProducts.all,
+      }),
+  });
 }

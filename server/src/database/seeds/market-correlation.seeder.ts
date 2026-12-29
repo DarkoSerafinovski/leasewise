@@ -1,9 +1,9 @@
 // server/src/database/seeds/market-correlation.seeder.ts
 import { Seeder } from 'typeorm-extension';
 import { DataSource } from 'typeorm';
-import { faker } from '@faker-js/faker';
 import { MarketInstrument } from 'src/common/entities/market-instrument.entity';
 import { MarketCorrelation } from 'src/common/entities/market-correlations.entity';
+import { MARKET_INSTRUMENTS } from './market-instrument.data';
 
 export default class MarketCorrelationSeeder implements Seeder {
   public async run(dataSource: DataSource): Promise<void> {
@@ -11,27 +11,25 @@ export default class MarketCorrelationSeeder implements Seeder {
     const correlationRepo = dataSource.getRepository(MarketCorrelation);
 
     const instruments = await instrumentRepo.find();
+    const idByTicker = new Map(instruments.map((i) => [i.ticker, i.id]));
 
-    if (instruments.length < 2) return;
+    for (const [index, instrument] of MARKET_INSTRUMENTS.entries()) {
+      const instrumentId = idByTicker.get(instrument.ticker);
+      if (!instrumentId) continue;
 
-    for (let i = 0; i < instruments.length; i++) {
-      for (let j = i + 1; j < instruments.length; j++) {
-        const instA = instruments[i];
-        const instB = instruments[j];
-
-        const correlation = correlationRepo.create({
-          instrument_a_id: instA.id,
-          instrument_b_id: instB.id,
-          correlation_coefficient: faker.number.float({
-            min: -1,
-            max: 1,
-            fractionDigits: 2,
-          }),
-          last_calculated: new Date(),
-        });
-
-        await correlationRepo.save(correlation);
-      }
+      const rows = instrument.correlations.flatMap((coefficient, other) => {
+        const otherId = idByTicker.get(MARKET_INSTRUMENTS[other].ticker);
+        if (!otherId || other >= index) return [];
+        return [
+          {
+            instrument_a_id: otherId,
+            instrument_b_id: instrumentId,
+            correlation_coefficient: coefficient,
+            last_calculated: new Date(),
+          },
+        ];
+      });
+      await correlationRepo.save(rows);
     }
 
     console.log('MarketCorrelationSeeder: Seeded correlation matrix.');

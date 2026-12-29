@@ -1,0 +1,218 @@
+/* Glavni zaključak: iznos levo, vozilo stiže desno. Boje podloge daje `.band`. */
+.verdict {
+  --car: #ffd21f;
+  --car-shade: #d99e00;
+  --car-light: #ffec9c;
+  --car-shadow: rgb(0 0 0 / 0.35);
+  --beam: 0;
+
+  display: grid;
+  overflow: hidden;
+}
+
+:global(.dark) .verdict {
+  --beam: 0.5;
+}
+
+.lead {
+  padding: 1.5rem 1.25rem 0;
+}
+
+.figure {
+  font-size: clamp(3.5rem, 10vw, 7rem);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+
+.road {
+  align-self: end;
+  justify-self: end;
+  width: 100%;
+  max-width: 28rem;
+  padding: 1.5rem 0.75rem 0;
+}
+
+.road svg {
+  position: relative;
+  margin-bottom: -4.5%;
+  animation: arrive 900ms cubic-bezier(0.15, 0.75, 0.25, 1) both;
+}
+
+@keyframes arrive {
+  from {
+    transform: translateX(-160%);
+  }
+}
+
+.facts {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 1rem 2rem;
+  padding: 1.25rem;
+  border-top: 6px solid var(--border);
+}
+
+/* Trake troškova: sve kreću od nule, pa se dužine mogu porediti. */
+.bar {
+  height: 1.75rem;
+  background: var(--border-strong);
+  transform-origin: left;
+  animation: grow 700ms ease-out both;
+}
+
+.bar[data-best="true"] {
+  background: var(--primary);
+}
+
+/* Vozilo i novac u istoj boji; vozilo je svetlije. */
+.stack {
+  display: flex;
+  gap: 2px;
+  height: 2.75rem;
+  transform-origin: left;
+  animation: grow 700ms ease-out both;
+}
+
+.stack > * {
+  flex-basis: 0;
+  min-width: 2px;
+}
+
+.key {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.stack [data-part="Vozilo"],
+.key[data-part="Vozilo"] {
+  background: color-mix(in oklab, var(--series) 45%, var(--background));
+}
+
+.stack [data-part="Novac"],
+.key[data-part="Novac"] {
+  background: var(--series);
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Merač sa granicom: puni se do vrednosti, a crta je dozvoljeno. */
+.meter {
+  position: relative;
+  height: 1.25rem;
+  background: var(--accent);
+}
+
+.fill {
+  height: 100%;
+  background: var(--primary);
+}
+
+.fill[data-over="true"] {
+  background: var(--danger);
+}
+
+.limit {
+  position: absolute;
+  inset-block: -0.375rem;
+  width: 4px;
+  background: var(--foreground);
+  translate: -50% 0;
+}
+
+/* Izabrani uslovi među varijantama. */
+.chosen {
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+  background: var(--accent);
+}
+
+/* Sto kvadrata, po jedan za svaki stoti deo simuliranih tokova. */
+.chances {
+  display: grid;
+  grid-template-columns: repeat(20, 1fr);
+  gap: 3px;
+}
+
+.chance {
+  aspect-ratio: 1;
+  border: 2px solid var(--border-strong);
+}
+
+.chance[data-success="true"] {
+  border-color: var(--success);
+  background: var(--success);
+}
+
+/* Raspon ishoda od lošeg do dobrog; crta je nula. */
+.range {
+  position: relative;
+  height: 1.75rem;
+}
+
+.range::before {
+  position: absolute;
+  inset: 0.5rem 0;
+  background: var(--accent);
+  content: "";
+}
+
+.span {
+  position: absolute;
+  inset-block: 0.5rem;
+  background: var(--primary);
+}
+
+.zero {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  background: var(--foreground);
+  translate: -50% 0;
+}
+
+.dot {
+  position: absolute;
+  top: 0.25rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 4px solid var(--primary);
+  border-radius: 50%;
+  background: var(--card);
+  translate: -50% 0;
+}
+
+@media (min-width: 40rem) {
+  .facts {
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+    padding: 1.5rem 2.25rem;
+  }
+
+  .lead {
+    padding: 2.25rem 2.25rem 0;
+  }
+}
+
+@media (min-width: 64rem) {
+  .verdict {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+
+  .lead {
+    padding-bottom: 2.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .road svg,
+  .bar,
+  .stack {
+    animation: none;
+  }
+}

@@ -2,6 +2,7 @@
 
 import React, { useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { ErrorScreen } from "@/components/ui/ErrorScreen";
 import { LoadingScreen } from "@/components/ui/LoadingScreen";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -12,7 +13,7 @@ import { EditAssetForm } from "../components/EditAssetForm";
 export default function EditAssetView() {
   const params = useParams();
   const router = useRouter();
-  const id = params.id as string;
+  const id = params.assetId as string;
 
   const {
     features,
@@ -23,7 +24,7 @@ export default function EditAssetView() {
     fetchMarketCategories,
   } = useEditData();
 
-  const { selectedAsset, fetchAssetById } = useAssets();
+  const { selectedAsset, detailError, fetchAssetById } = useAssets();
 
   useEffect(() => {
     if (id) {
@@ -50,12 +51,23 @@ export default function EditAssetView() {
     fetchMarketCategories(assetType);
   }, [assetType]);
 
+  if (detailError) {
+    return (
+      <ErrorScreen
+        title="Vozilo nije pronađeno"
+        error={detailError}
+        onAction={() => router.push("/assets")}
+        actionLabel="Nazad na katalog"
+      />
+    );
+  }
+
   if (!selectedAsset) {
     return <LoadingScreen />;
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-6 pt-6">
+    <div className="space-y-8 text-foreground">
       <Button variant="secondary" size="sm" onClick={() => router.back()}>
         <ArrowLeft size={16} />
         <span>Nazad</span>

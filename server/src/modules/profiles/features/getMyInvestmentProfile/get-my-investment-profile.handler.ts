@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { InvestmentProfile } from 'src/common/entities/investment-profile.entity';
 import { EntityNotFoundException } from 'src/common/exceptions/entity-not-found.exception';
 import { Repository } from 'typeorm';
+import { toRiskProfileView } from '../../risk-profile-view';
 
 @Injectable()
 export class GetMyInvestmentProfileHandler {
@@ -21,6 +22,6 @@ export class GetMyInvestmentProfileHandler {
       throw new EntityNotFoundException('Investicioni profil');
     }
 
-    return profile;
+    return toRiskProfileView(profile);
   }
 }

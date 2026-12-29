@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 
@@ -19,10 +19,7 @@ interface EligibilitySectionProps {
   isEditing?: boolean;
 }
 
-const ALL_ASSET_TYPES = [
-  { value: "vehicle", label: "Vozilo (Vehicle)" },
-  { value: "property", label: "Nekretnina (Property)" },
-];
+const ALL_ASSET_TYPES = [{ value: "vehicle", label: "Vozilo" }];
 
 export function EligibilitySection({
   eligibility,
@@ -68,41 +65,38 @@ export function EligibilitySection({
   const canAddMore = eligibility.length < ALL_ASSET_TYPES.length;
 
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5 shadow-sm text-slate-900">
+    <div className="border-t-2 border-foreground pt-5 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">
-            Pravila eligibilnosti imovine
+          <h2 className="text-2xl font-extrabold tracking-tight">
+            Pravila za vozila
           </h2>
-          <p className="text-xs text-slate-600 mt-1">
-            Definišite uslove i ograničenja za različite tipove imovine koji se
-            finansiraju.
+          <p className="mt-1 text-subtle">
+            Definišite uslove i ograničenja za vozila koja se finansiraju.
           </p>
         </div>
         {isEditing && canAddMore && (
           <button
             type="button"
             onClick={handleAddRule}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-cyan-600 hover:bg-cyan-700 transition-colors shadow-xs cursor-pointer self-start sm:self-auto"
+            className="min-h-11 shrink-0 cursor-pointer self-start border border-input bg-card px-4 font-semibold hover:border-foreground sm:self-auto"
           >
-            <Plus className="w-4 h-4" />
             Dodaj pravilo
           </button>
         )}
       </div>
 
       {eligibility.length === 0 ? (
-        <div className="text-center py-8 bg-slate-50 border border-dashed border-slate-300 rounded-xl">
-          <p className="text-xs text-slate-600 font-medium">
-            Nema unetih pravila eligibilnosti. Kliknite na dugme iznad da dodate
-            pravilo.
+        <div className="border-2 border-border p-6">
+          <p className="">
+            Nema pravila, pa se proizvod ne nudi ni za jedno vozilo.
           </p>
         </div>
       ) : (
         <div className="space-y-4">
           {eligibility.map((rule, index) => {
             const availableOptions = [
-              { value: "", label: "Izaberite tip imovine", disabled: true },
+              { value: "", label: "Izaberite", disabled: true },
               ...ALL_ASSET_TYPES.map((type) => ({
                 ...type,
                 disabled: eligibility.some(
@@ -112,14 +106,11 @@ export function EligibilitySection({
             ];
 
             return (
-              <div
-                key={index}
-                className="bg-slate-50/70 border border-slate-200 rounded-xl p-4 space-y-4 relative shadow-2xs"
-              >
+              <div key={index} className="space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="w-full sm:w-1/2">
                     <Select
-                      label={`Tip imovine #${index + 1}`}
+                      label={"Važi za"}
                       disabled={!isEditing}
                       value={rule.asset_type}
                       onChange={(e) =>
@@ -142,19 +133,17 @@ export function EligibilitySection({
                             e.target.checked,
                           )
                         }
-                        className="w-4 h-4 rounded bg-white border-slate-300 text-cyan-600 focus:ring-cyan-600 focus:ring-offset-0 cursor-pointer disabled:opacity-50"
+                        className="h-5 w-5 accent-primary cursor-pointer disabled:opacity-50"
                       />
-                      <span className="text-xs font-semibold text-slate-700">
-                        Dozvoljeno
-                      </span>
+                      <span className="font-semibold">Dozvoljeno</span>
                     </label>
 
                     {isEditing && (
                       <button
                         type="button"
                         onClick={() => handleRemoveRule(index)}
-                        className="p-2 text-slate-500 hover:text-rose-700 bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-200 rounded-lg transition-colors cursor-pointer"
-                        title="Ukloni pravilo"
+                        className="flex h-11 w-11 cursor-pointer items-center justify-center border border-input bg-card hover:border-foreground"
+                        aria-label="Uklonite pravilo"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -164,7 +153,7 @@ export function EligibilitySection({
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <Input
-                    label="Min. vrednost imovine"
+                    label="Min. vrednost vozila"
                     type="number"
                     step="100"
                     min="0"
@@ -182,7 +171,7 @@ export function EligibilitySection({
                   />
 
                   <Input
-                    label="Max. vrednost imovine"
+                    label="Max. vrednost vozila"
                     type="number"
                     step="100"
                     min="0"
@@ -200,7 +189,7 @@ export function EligibilitySection({
                   />
 
                   <Input
-                    label="Max. starost imovine (godine)"
+                    label="Max. starost vozila (godine)"
                     type="number"
                     min="0"
                     max="30"

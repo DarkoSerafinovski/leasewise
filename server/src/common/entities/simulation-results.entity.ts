@@ -6,6 +6,16 @@ import {
   JoinColumn,
 } from 'typeorm';
 import { Simulation } from './simulation.entity';
+import type {
+  SimulationRiskAnalysis,
+  SimulationTaxShield,
+  SimulationTco,
+} from 'src/common/finance/simulation-insights.types';
+import type { InvestmentCosts } from 'src/common/finance/investment-account';
+import type { WealthTimelinePoint } from 'src/common/finance/wealth-timeline';
+import type { FinancingComparison } from 'src/common/finance/financing-comparison';
+import type { Recommendations } from 'src/common/finance/recommendations';
+import type { SuitabilityAssessment } from 'src/common/finance/suitability';
 
 @Entity('simulation_results')
 export class SimulationResult {
@@ -59,4 +69,51 @@ export class SimulationResult {
 
   @Column()
   message!: string;
+
+  // --- Uvidi Koraka 2A (JSON snimak u trenutku čuvanja; null za starije simulacije) ---
+
+  @Column({ type: 'jsonb', nullable: true })
+  tco!: SimulationTco | null;
+
+  @Column({ type: 'jsonb', nullable: true })
+  taxShield!: SimulationTaxShield | null;
+
+  @Column({ type: 'jsonb', nullable: true })
+  suitability!: SuitabilityAssessment | null;
+
+  /** Korak 2B: Monte Carlo + stres testovi (samo ako su zatraženi pri čuvanju). */
+  @Column({ type: 'jsonb', nullable: true })
+  riskAnalysis!: SimulationRiskAnalysis | null;
+
+  /** Porez i provizija na ulaganja; null za simulacije računate bez njih. */
+  @Column({ type: 'jsonb', nullable: true })
+  investmentCosts!: InvestmentCosts | null;
+
+  /**
+   * Stanje po mesecima. `select: false`: predugačko za listu simulacija i za
+   * prompt LLM-a, pa ga čitaju samo detalji i PDF simulacije.
+   */
+  @Column({ type: 'jsonb', nullable: true, select: false })
+  investmentTimeline!: WealthTimelinePoint[] | null;
+
+  /** Keš, kredit i lizing uporedo, sa ponudama iz trenutka čuvanja. */
+  @Column({ type: 'jsonb', nullable: true })
+  comparison!: FinancingComparison | null;
+
+  /** Potreban prinos, učešće i rok, izračunati u trenutku čuvanja. */
+  @Column({ type: 'jsonb', nullable: true })
+  recommendations!: Recommendations | null;
+
+  // --- Keš AI analize (Korak 1B) ---
+  // `select: false`: tekst ne ide u detalje/listu simulacija ni u prompt za LLM,
+  // već se čita eksplicitno u CachedAiAnalysisHandler.
+
+  @Column({ type: 'text', nullable: true, select: false })
+  aiAnalysis!: string | null;
+
+  @Column({ type: 'timestamptz', nullable: true, select: false })
+  aiAnalysisGeneratedAt!: Date | null;
+
+  @Column({ type: 'varchar', length: 100, nullable: true, select: false })
+  aiAnalysisModel!: string | null;
 }

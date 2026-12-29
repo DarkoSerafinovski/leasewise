@@ -9,7 +9,13 @@ import {
 } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 import { AssetType } from './asset.entity';
-import { FuelType } from './vehicles.entity';
+import { BodyType, FuelType } from './vehicles.entity';
+
+/** `?x=a` stiže kao string, a `?x=a&x=b` kao niz. */
+const toArray = ({ value }: { value: unknown }): unknown[] | undefined => {
+  if (value === undefined || value === null || value === '') return undefined;
+  return Array.isArray(value) ? (value as unknown[]) : [value];
+};
 
 export class GetAssetsFilterDto {
   @IsOptional() @IsEnum(AssetType) type?: AssetType;
@@ -17,6 +23,8 @@ export class GetAssetsFilterDto {
   @IsOptional() @Type(() => Number) @IsNumber() maxPrice?: number;
   @IsOptional() @IsString() currency?: string;
 
+  /** Marka i model u jednom polju, npr. `bmw x5`. */
+  @IsOptional() @IsString() search?: string;
   @IsOptional() @IsString() make?: string;
   @IsOptional() @IsString() model?: string;
   @IsOptional() @Type(() => Number) @IsInt() minYear?: number;
@@ -31,6 +39,11 @@ export class GetAssetsFilterDto {
     return undefined;
   })
   fuelTypes?: FuelType[];
+
+  @IsOptional()
+  @IsEnum(BodyType, { each: true, message: 'Nepoznata karoserija vozila.' })
+  @Transform(toArray)
+  bodyTypes?: BodyType[];
 
   @IsOptional() @Type(() => Number) @IsNumber() minSqMeters?: number;
   @IsOptional() @Type(() => Number) @IsNumber() maxSqMeters?: number;

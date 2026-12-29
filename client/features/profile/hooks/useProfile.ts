@@ -1,62 +1,46 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { useState } from "react";
+import { queryKeys } from "@/lib/query-keys";
 import {
   UpdateBusinessDto,
   UpdateIndividualDto,
   UserProfileResponse,
 } from "../types/profile";
 
-export function useProfile() {
-  const [profile, setProfile] = useState<UserProfileResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchProfile = async () => {
-    try {
-      setLoading(true);
+/** Profil ulogovanog korisnika (`GET /users/me`), keširan i deljen između stranica. */
+export function useProfile({ enabled = true } = {}) {
+  return useQuery({
+    enabled,
+    queryKey: queryKeys.profile,
+    queryFn: async () => {
       const { data } = await api.get<UserProfileResponse>("/users/me");
-      setProfile(data);
-    } catch (err) {
-      setError("Neuspelo učitavanje profila");
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
+      return data;
+    },
+  });
+}
 
-  const updateIndividual = async (data: UpdateIndividualDto) => {
-    setLoading(true);
-    try {
-      const response = await api.patch("/users/update/individual", data);
-      return response.data;
-    } catch (error: unknown) {
-      console.error("Greska pri azuriranju individualnog profila: ", error);
-      throw error;
-    } finally {
-      setLoading(false);
-    }
-  };
+type ProfileUpdate =
+  | { kind: "individual"; data: UpdateIndividualDto }
+  | { kind: "business"; data: UpdateBusinessDto };
 
-  const updateBusiness = async (data: UpdateBusinessDto) => {
-    setLoading(true);
-    try {
-      const response = await api.patch("/users/update/business", data);
-      return response.data;
-    } catch (error: unknown) {
-      console.error("Greska pri azuriranju biznis profila: ", error);
-      throw error;
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return {
-    profile,
-    loading,
-    error,
-    updateIndividual,
-    updateBusiness,
-    fetchProfile,
-    setProfile,
-  };
+/** Izmena finansijskog profila; osvežava i ponude, jer DTI zavisi od prihoda. */
+export function useUpdateProfile() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (update: ProfileUpdate) => {
+      const url =
+        update.kind === "business"
+          ? "/users/update/business"
+          : "/users/update/individual";
+      const { data } = await api.patch<unknown>(url, update.data);
+      return data;
+    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.profile }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.financialProducts.all,
+        }),
+      ]),
+  });
 }

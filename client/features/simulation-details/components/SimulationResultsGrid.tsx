@@ -17,8 +17,8 @@ export const SimulationResultsGrid: React.FC<SimulationResultsGridProps> = ({
   if (!result) return null;
 
   return (
-    <div className="rounded-2xl bg-white border border-slate-200 p-6 space-y-6 shadow-sm text-slate-900">
-      <h3 className="text-xl font-bold text-slate-900 tracking-tight border-b border-slate-200 pb-3.5">
+    <div className="rounded-2xl bg-card border border-border p-6 space-y-6 text-foreground">
+      <h3 className="text-xl font-bold text-foreground tracking-tight border-b border-border pb-3.5">
         Rezultati simulacije
       </h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -27,7 +27,8 @@ export const SimulationResultsGrid: React.FC<SimulationResultsGridProps> = ({
             key === "id" ||
             key === "simulationId" ||
             key === "message" ||
-            (typeof value === "object" && value !== null)
+            // i null: starije simulacije nemaju sve analize
+            typeof value === "object"
           ) {
             return null;
           }
@@ -38,18 +39,18 @@ export const SimulationResultsGrid: React.FC<SimulationResultsGridProps> = ({
             key === "netBenefit" || key === "netFinancialAdvantage";
           const numericVal = Number(value);
 
-          let textColor = "text-slate-900";
+          let textColor = "text-foreground";
           if (isAdvantage && !isNaN(numericVal)) {
-            if (numericVal > 0) textColor = "text-emerald-700";
-            else if (numericVal < 0) textColor = "text-rose-700";
+            if (numericVal > 0) textColor = "text-success";
+            else if (numericVal < 0) textColor = "text-danger";
           }
 
           return (
             <div
               key={key}
-              className="bg-slate-50/80 border border-slate-200 p-4 rounded-xl space-y-1 shadow-2xs hover:border-slate-300 transition-colors"
+              className="bg-muted/80 border border-border p-4 rounded-xl space-y-1 hover:border-input transition-colors"
             >
-              <span className="text-xs font-medium text-slate-500 block">
+              <span className="text-xs font-medium text-muted-foreground block">
                 {label}
               </span>
               <span className={`text-base font-bold ${textColor}`}>

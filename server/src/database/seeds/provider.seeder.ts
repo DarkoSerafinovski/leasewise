@@ -1,6 +1,5 @@
 import { Seeder } from 'typeorm-extension';
 import { DataSource } from 'typeorm';
-import { faker } from '@faker-js/faker';
 import { Provider } from 'src/common/entities/provider.entity';
 
 export default class ProviderSeeder implements Seeder {
@@ -19,7 +18,6 @@ export default class ProviderSeeder implements Seeder {
       await repository.upsert(
         {
           ...p,
-          logo_url: faker.image.avatar(),
         },
         ['name'],
       );

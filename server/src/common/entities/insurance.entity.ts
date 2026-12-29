@@ -2,6 +2,7 @@ import { Asset } from 'src/common/entities/asset.entity';
 import {
   Column,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
@@ -13,6 +14,7 @@ export enum InsuranceType {
   OBJEKAT = 'Osiguranje_Objekta',
 }
 
+@Index('IDX_insurances_asset_id', ['asset_id'])
 @Entity('insurances')
 export class Insurance {
   @PrimaryGeneratedColumn('uuid')

@@ -1,13 +1,5 @@
-import {
-  Controller,
-  Param,
-  Body,
-  ParseUUIDPipe,
-  UseGuards,
-  Patch,
-} from '@nestjs/common';
+import { Controller, Param, Body, ParseUUIDPipe, Patch } from '@nestjs/common';
 import { UpdateFullProductHandler } from './update-full-product.handler';
-import { RolesGuard } from 'src/modules/auth/guards/roles.guard';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { UpdateFullProductDto } from './update-full-product.dto';
 
@@ -17,7 +9,6 @@ export class UpdateFullProductController {
     private readonly updateFullProductHandler: UpdateFullProductHandler,
   ) {}
 
-  @UseGuards(RolesGuard)
   @Roles('admin')
   @Patch(':id')
   async updateFull(

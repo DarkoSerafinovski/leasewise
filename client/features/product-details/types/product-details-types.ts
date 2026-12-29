@@ -30,7 +30,7 @@ export interface ProductConditions {
   nominal_interest_rate: number;
   is_variable: boolean;
   index_rate_id: string | null;
-  index_rate?: IndexRateRef | null;
+  index_rate_ref?: IndexRateRef | null;
   margin?: number;
   min_down_payment_pct: number;
   max_tenure_months: number;

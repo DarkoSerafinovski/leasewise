@@ -3,6 +3,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
@@ -15,6 +16,8 @@ export enum DocumentStatus {
   REJECTED = 'rejected',
 }
 
+@Index('IDX_user_documents_user_id', ['user_id'])
+@Index('IDX_user_documents_status', ['status'])
 @Entity('user_documents')
 export class UserDocument {
   @PrimaryGeneratedColumn('uuid')
@@ -26,8 +29,19 @@ export class UserDocument {
   @Column()
   doc_type_id!: number;
 
+  /** Relativni ključ u skladištu (`<userId>/<uuid>.<ext>`), ne javni URL. */
   @Column()
   file_url!: string;
+
+  /** Originalno ime fajla (samo za prikaz i preuzimanje). */
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  original_name!: string | null;
+
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  mime_type!: string | null;
+
+  @Column({ type: 'int', nullable: true })
+  size_bytes!: number | null;
 
   @Column({
     type: 'enum',
@@ -38,6 +52,13 @@ export class UserDocument {
 
   @Column({ type: 'text', nullable: true })
   rejection_reason!: string | null;
+
+  /** Prihod sa profila koji dokument potvrđuje; `null` kod ostalih vrsta. */
+  @Column({ type: 'numeric', precision: 18, scale: 2, nullable: true })
+  verified_income!: number | null;
+
+  @Column({ type: 'timestamp', nullable: true })
+  verified_at!: Date | null;
 
   @CreateDateColumn()
   uploaded_at!: Date;

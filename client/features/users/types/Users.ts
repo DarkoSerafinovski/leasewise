@@ -4,12 +4,13 @@ export interface IndividualProfile {
   user_id: string;
   first_name: string;
   last_name: string;
-  jmbg: string;
   employment_status: string;
   employment_start_date: string | null;
   is_permanently_employed: boolean | null;
   monthly_net_income: string;
   external_monthly_debt: string;
+  savings: string | null;
+  credit_limits: string;
 }
 
 export interface BusinessProfile {
@@ -19,7 +20,10 @@ export interface BusinessProfile {
   registration_number: string;
   annual_revenue: string;
   ebitda: string;
+  net_profit: string | null;
   external_monthly_debt: string;
+  savings: string | null;
+  credit_limits: string;
   is_tax_payer: boolean;
   founded_date: string;
 }
@@ -29,6 +33,7 @@ export interface DocumentType {
   name: string;
   code: string;
   is_mandatory: boolean;
+  proves_income: boolean;
 }
 
 export interface UserDocument {
@@ -36,6 +41,7 @@ export interface UserDocument {
   user_id: string;
   doc_type_id: number;
   file_url: string;
+  original_name?: string | null;
   status: string;
   rejection_reason: string | null;
   uploaded_at: string;
@@ -62,7 +68,6 @@ export interface InvestmentProfile {
   risk_tolerance?: RiskTolerance;
   experience_level_id: number;
   experience_level?: ExperienceLevel;
-  preferred_asset_classes: string[];
   last_test_date: string;
 }
 

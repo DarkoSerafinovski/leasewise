@@ -1,3 +1,4 @@
+import { formatMonths } from 'src/common/text/months';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { FinancialProduct } from '../../../../common/entities/financial-product.entity';
@@ -5,6 +6,11 @@ import { Repository } from 'typeorm';
 import { CalculateAnalysisDto } from './calculate-analysis.dto';
 import { EntityNotFoundException } from 'src/common/exceptions/entity-not-found.exception';
 import { BusinessValidationException } from 'src/common/exceptions/business-validation.exception';
+import {
+  assertValidTenure,
+  resolveContractAnnualRatePct,
+} from 'src/common/finance/loan-math';
+import { calculateProductInstallment } from 'src/common/finance/product-installment';
 
 @Injectable()
 export class CalculateAmortizationHandler {
@@ -36,29 +42,34 @@ export class CalculateAmortizationHandler {
 
     if (months > maxTenure) {
       throw new BusinessValidationException(
-        `Izabrani period otplate od ${months} meseci premašuje maksimalni dozvoljeni period otplate od ${maxTenure} meseci za ovaj finansijski proizvod.`,
+        `Izabrani rok otplate (${formatMonths(months)}) duži je od najdužeg dozvoljenog za ovaj finansijski proizvod (${formatMonths(maxTenure)}).`,
       );
     }
 
+    assertValidTenure(months);
+
     const principal = assetPrice - downPayment;
 
-    let annualRate = Number(conditions.nominal_interest_rate);
+    // Rata se računa iz ugovorne stope (nominalna + indeks kod varijabilnih).
+    // EKS (effective_interest_rate) se ne koristi za ratu (vidi loan-math.ts).
+    const annualRate = resolveContractAnnualRatePct(conditions);
 
-    if (conditions.is_variable && conditions.index_rate_ref) {
-      annualRate += Number(conditions.index_rate_ref.current_value);
-    }
-
-    const monthlyRate = annualRate / 100 / 12;
-
-    const monthlyPayment =
-      (principal * (monthlyRate * Math.pow(1 + monthlyRate, months))) /
-      (Math.pow(1 + monthlyRate, months) - 1);
+    // Pri 0% kamate vraća linearnu otplatu glavnice, a ne NaN.
+    const { monthlyPayment, totalInterest, returnedValue } =
+      calculateProductInstallment({
+        productType: product.product_type,
+        principal,
+        annualRatePct: annualRate,
+        months,
+        residualValue: query.residualValue,
+      });
 
     return {
       monthlyPayment: Number(monthlyPayment.toFixed(2)),
       totalRepayment: Number((monthlyPayment * months).toFixed(2)),
-      totalInterest: Number((monthlyPayment * months - principal).toFixed(2)),
+      totalInterest: Number(totalInterest.toFixed(2)),
       principal,
+      returnedValue: Number(returnedValue.toFixed(2)),
       annualRate,
       tenureMonthsUsed: months, // Korisno da vratimo nazad u odgovoru
     };

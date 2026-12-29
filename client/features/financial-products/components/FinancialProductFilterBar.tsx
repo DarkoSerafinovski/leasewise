@@ -50,50 +50,38 @@ export function FinancialProductFilterBar({
   };
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-4 bg-white border border-slate-200 rounded-2xl shadow-sm text-slate-900">
+    <div className="grid gap-5 sm:grid-cols-3">
       <Select
-        label=""
+        label="Vrsta"
         value={filters.product_type || "ALL"}
         onChange={(val) => handleChange("product_type", val)}
         options={[
-          { label: "Svi tipovi proizvoda", value: "ALL" },
+          { label: "Sve", value: "ALL" },
           { label: "Finansijski lizing", value: "FINANCIAL_LEASE" },
           { label: "Operativni lizing", value: "OPERATING_LEASE" },
           { label: "Keš kredit", value: "CASH_LOAN" },
-          { label: "Stambeni kredit", value: "MORTGAGE" },
         ]}
       />
 
       <Select
-        label=""
-        value={filters.asset_type || "ALL"}
-        onChange={(val) => handleChange("asset_type", val)}
-        options={[
-          { label: "Svi tipovi imovine", value: "ALL" },
-          { label: "Vozilo (Vehicle)", value: "vehicle" },
-          { label: "Nekretnina (Property)", value: "property" },
-        ]}
-      />
-
-      <Select
-        label=""
+        label="Stanje"
         value={
           filters.is_active === undefined ? "ALL" : String(filters.is_active)
         }
         onChange={(val) => handleChange("is_active", val)}
         options={[
-          { label: "Svi statusi", value: "ALL" },
+          { label: "Svi", value: "ALL" },
           { label: "Aktivni", value: "true" },
           { label: "Neaktivni", value: "false" },
         ]}
       />
 
       <Select
-        label=""
+        label="Provajder"
         value={filters.provider_id || "ALL"}
         onChange={(val) => handleChange("provider_id", val)}
         options={[
-          { label: "Svi provajderi", value: "ALL" },
+          { label: "Svi", value: "ALL" },
           ...providers.map((p) => ({ label: p.name, value: p.id })),
         ]}
       />

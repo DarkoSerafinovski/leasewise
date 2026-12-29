@@ -15,10 +15,10 @@ export const ErrorScreen: React.FC<ErrorScreenProps> = ({
   actionLabel = "Nazad",
 }) => {
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center gap-4 text-red-400 px-4 text-center">
+    <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4 text-danger px-4 text-center">
       <div className="space-y-1">
-        <h3 className="text-lg font-semibold text-slate-200">{title}</h3>
-        <p className="text-sm text-red-400/90 max-w-md">{error}</p>
+        <h3 className="text-lg font-semibold text-foreground">{title}</h3>
+        <p className="text-sm text-danger max-w-md">{error}</p>
       </div>
       <Button variant="secondary" size="sm" onClick={onAction}>
         {actionLabel}

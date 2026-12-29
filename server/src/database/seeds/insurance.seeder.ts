@@ -7,6 +7,13 @@ import {
 import { faker } from '@faker-js/faker';
 import { Asset, AssetType } from 'src/common/entities/asset.entity';
 
+/** Godišnja premija u evrima: kasko i objekat zavise od cene imovine. */
+function annualPremium(type: InsuranceType, basePrice: number): number {
+  if (type === InsuranceType.KASKO) return Math.round(basePrice * 0.035);
+  if (type === InsuranceType.OBJEKAT) return Math.round(basePrice * 0.00075);
+  return faker.number.int({ min: 140, max: 320 });
+}
+
 export default class InsuranceSeeder implements Seeder {
   public async run(dataSource: DataSource): Promise<void> {
     const assetRepo = dataSource.getRepository(Asset);
@@ -29,11 +36,7 @@ export default class InsuranceSeeder implements Seeder {
         const insurance = insuranceRepo.create({
           asset_id: asset.id,
           insurance_type: type,
-          annual_premium: faker.number.float({
-            min: 150,
-            max: 1200,
-            fractionDigits: 2,
-          }),
+          annual_premium: annualPremium(type, Number(asset.base_price)),
         });
 
         await insuranceRepo.save(insurance);

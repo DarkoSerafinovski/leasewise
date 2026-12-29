@@ -1,43 +1,50 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
+import {
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
+import { toSessionUser } from '../../session-user';
 import { LoginDto } from './login.dto';
+import { SessionsService } from 'src/modules/sessions/sessions.service';
 import { FindOneByEmailHandler } from 'src/modules/users/features/findOneByEmail/find-one-by-email.handler';
 
 @Injectable()
 export class LoginHandler {
   constructor(
     private readonly findOneByEmailHandler: FindOneByEmailHandler,
-    private readonly jwtService: JwtService,
+    private readonly sessions: SessionsService,
   ) {}
 
-  async execute(dto: LoginDto) {
+  /** `replacedToken`: prijava koju ovaj pregledač već ima, pa je nova menja. */
+  async execute(
+    dto: LoginDto,
+    {
+      replacedToken,
+      device,
+    }: { replacedToken: string | null; device: string | null },
+  ) {
     const { email, password } = dto;
     const user = await this.findOneByEmailHandler.execute(email);
 
-    if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+    // Nalog otvoren preko Google-a možda nema lozinku.
+    if (
+      !user?.password_hash ||
+      !(await bcrypt.compare(password, user.password_hash))
+    ) {
       throw new UnauthorizedException('Pogrešan email ili lozinka.');
     }
 
-    const displayName = user.individualProfile
-      ? `${user.individualProfile.first_name} ${user.individualProfile.last_name}`
-      : user.businessProfile?.company_name || 'Korisnik';
+    if (!user.isActive) {
+      throw new ForbiddenException(
+        'Vaš nalog je deaktiviran. Obratite se administratoru.',
+      );
+    }
 
-    const payload = {
-      sub: user.id,
-      email: user.email,
-      role: user.role,
-      name: displayName,
-    };
-
+    await this.sessions.end(replacedToken);
     return {
-      access_token: this.jwtService.sign(payload),
-      user: {
-        id: user.id,
-        email: user.email,
-        role: user.role,
-        name: displayName,
-      },
+      tokens: await this.sessions.start(user, device),
+      user: toSessionUser(user),
     };
   }
 }

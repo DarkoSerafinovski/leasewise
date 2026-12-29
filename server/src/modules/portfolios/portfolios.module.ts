@@ -15,6 +15,7 @@ import { DeletePortfolioController } from './features/removePortfolio/delete-por
 import { DeletePortfolioHandler } from './features/removePortfolio/delete-portfolio.handler';
 import { ToggleActivePortfolioHandler } from './features/toggleActiveStatus/toggle-active-portfolio.handler';
 import { ToggleActivePortfolioController } from './features/toggleActiveStatus/toggle-active-portfolio.controller';
+import { AssertPortfolioAccessHandler } from './features/assertPortfolioAccess/assert-portfolio-access.handler';
 
 @Module({
   imports: [
@@ -39,7 +40,8 @@ import { ToggleActivePortfolioController } from './features/toggleActiveStatus/t
     UpdatePortfolioHandler,
     DeletePortfolioHandler,
     ToggleActivePortfolioHandler,
+    AssertPortfolioAccessHandler,
   ],
-  exports: [TypeOrmModule],
+  exports: [TypeOrmModule, AssertPortfolioAccessHandler],
 })
 export class PortfoliosModule {}

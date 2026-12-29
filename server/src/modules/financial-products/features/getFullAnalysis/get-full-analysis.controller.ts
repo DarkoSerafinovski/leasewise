@@ -24,10 +24,12 @@ export class GetFullAnalysisController {
 
     let taxAnalysis: any = null;
     if (role === 'business') {
-      taxAnalysis = await this.calculateTaxBenefitsHandler.execute(
-        productId,
-        amortization.monthlyPayment,
-      );
+      taxAnalysis = await this.calculateTaxBenefitsHandler.execute(productId, {
+        assetPrice: query.assetPrice,
+        residualValue: query.residualValue ?? null,
+        totalInterest: amortization.totalInterest,
+        annualRatePct: amortization.annualRate,
+      });
     }
 
     return {

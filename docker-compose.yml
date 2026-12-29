@@ -57,6 +57,8 @@ services:
     volumes:
       - ./client:/app
       - /app/node_modules
+      # Docker (Linux) i Windows ne smeju da dele isti Next/Turbopack kes
+      - /app/.next
     environment:
       - NODE_ENV=development
       - NEXT_PUBLIC_API_URL=http://localhost:3000

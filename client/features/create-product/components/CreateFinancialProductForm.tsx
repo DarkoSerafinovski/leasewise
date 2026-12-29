@@ -10,6 +10,7 @@ import {
   TaxRules,
 } from "../../product-details/types/product-details-types";
 
+import { Button } from "@/components/ui/Button";
 import { BasicInfoSection } from "./BasicInfoSection";
 import { ConditionsSection } from "./ConditionsSection";
 import { EligibilityRuleInput, EligibilitySection } from "./EligibilitySection";
@@ -123,40 +124,19 @@ export function CreateFinancialProductForm() {
     try {
       await createProduct(formData);
       router.push("/admin/financial-products");
-    } catch (err) {
-      console.error("Greška pri kreiranju proizvoda:", err);
+    } catch {
+      // Poruku upisuje hook, a prikazuje se iznad dugmadi.
     }
   };
 
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-8 max-w-5xl mx-auto pb-16 text-slate-900"
+      className="max-w-5xl space-y-10 text-foreground"
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-            Kreiranje finansijskog proizvoda
-          </h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Unesite osnovne podatke, uslove, pravila eligibilnosti i poreska
-            pravila.
-          </p>
-        </div>
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-cyan-600 hover:bg-cyan-700 transition-colors shadow-xs disabled:opacity-50 cursor-pointer self-start sm:self-auto"
-        >
-          {isSubmitting ? "Kreiranje..." : "Sačuvaj proizvod"}
-        </button>
-      </div>
-
-      {submitError && (
-        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-medium shadow-2xs">
-          {submitError}
-        </div>
-      )}
+      <h1 className="text-4xl leading-none font-extrabold tracking-tight sm:text-5xl">
+        Nov finansijski proizvod
+      </h1>
 
       <BasicInfoSection
         formData={formData}
@@ -184,21 +164,18 @@ export function CreateFinancialProductForm() {
         isEditing={!isSubmitting}
       />
 
-      <div className="flex justify-end gap-4 pt-4 border-t border-slate-200">
-        <button
-          type="button"
-          onClick={() => router.back()}
-          className="px-6 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 transition-colors cursor-pointer"
-        >
-          Otkaži
-        </button>
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-cyan-600 hover:bg-cyan-700 transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
-        >
-          {isSubmitting ? "Kreiranje..." : "Sačuvaj proizvod"}
-        </button>
+      {submitError && (
+        <p role="alert" className="font-semibold text-danger">
+          {submitError}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" isLoading={isSubmitting}>
+          Sačuvajte
+        </Button>
+        <Button type="button" variant="outline" onClick={() => router.back()}>
+          Odustanite
+        </Button>
       </div>
     </form>
   );

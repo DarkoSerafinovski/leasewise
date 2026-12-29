@@ -12,6 +12,8 @@ export interface FinancialProductSummary {
   conditions: {
     id: string;
     nominal_interest_rate: string;
+    is_variable?: boolean;
+    index_rate_ref?: { current_value: string } | null;
     effective_interest_rate: string;
     max_tenure_months: number;
     min_down_payment_pct: string;

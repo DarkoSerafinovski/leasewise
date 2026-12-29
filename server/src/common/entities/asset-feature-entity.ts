@@ -1,7 +1,15 @@
-import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
+import {
+  Column,
+  Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
+  PrimaryColumn,
+} from 'typeorm';
 import { Asset } from './asset.entity';
 import { Feature } from './features.entity';
 
+@Index('IDX_asset_features_feature_id', ['feature_id'])
 @Entity('asset_features')
 export class AssetFeature {
   @PrimaryColumn()

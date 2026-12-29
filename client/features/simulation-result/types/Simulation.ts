@@ -1,3 +1,5 @@
+import type { SimulationInsights } from "./SimulationInsights";
+
 export enum SimulationTypeEnum {
   FINANCED = "financed",
   SELF_FUNDING = "self_funding",
@@ -10,7 +12,7 @@ export interface SelfFundingDetails {
   depletedMonth: number | null;
 }
 
-export interface SimulationResultData {
+export interface SimulationResultData extends SimulationInsights {
   assetPrice: number;
   monthlyPayment: number;
   totalDownPayment: number;
@@ -23,6 +25,8 @@ export interface SimulationResultData {
   initialPortfolioValue: number;
   finalPortfolioValue: number;
   portfolioProfit: number;
+  installmentsOpportunityCost?: number;
+  grossBenefit?: number;
   netBenefit: number;
 
   message: string;
@@ -37,7 +41,11 @@ export interface CreateSimulationDto {
   downPaymentPercentage: number;
   loanTermMonths: number;
   bufferMonths?: number;
+  /** Provizija na kupovinu i prodaju ulaganja, u procentima. */
+  transactionFeePct?: number;
   simulationType: SimulationTypeEnum;
+  /** Monte Carlo i stres testovi, samo za self-funding. */
+  includeRiskAnalysis?: boolean;
 }
 
 export interface SimulationItemResponse {
@@ -52,7 +60,7 @@ export interface SimulationItemResponse {
   down_payment_pct: string;
   loanTermMonths: number;
   simulationType: "financed" | "self_funding";
-  result: {
+  result: SimulationInsights & {
     id: string;
     simulationId: string;
     assetPrice: string;
@@ -74,8 +82,8 @@ export interface SimulationItemResponse {
     simulationId: string;
     bufferMonths: number;
     bufferValue: string;
-    isFullySelfSustained: string;
-    depletedMonth: string;
+    isFullySelfSustained: boolean;
+    depletedMonth: number | null;
   } | null;
   createdAt: string;
   updatedAt: string;

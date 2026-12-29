@@ -1,43 +1,73 @@
 "use client";
 
-import React, { useEffect } from "react";
-import { useAuth, UserRole } from "@/context/AuthContext";
-import { DashboardHeader } from "../components/DashboardHeader";
-import ClientDashboardOverview from "../components/ClientDashboardOverview";
-import { PortfolioGrowthChart } from "../components/PortfolioGrowthChart";
-import { useProfile } from "@/features/profile/hooks/useProfile";
+import Link from "next/link";
+import { useAuth } from "@/context/AuthContext";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { ConfirmEmailNote } from "@/features/account-links/components/ConfirmEmailNote";
+import { RiskProfileNote } from "@/features/investments-portfolio/components/RiskProfileNote";
+import { AccountFacts } from "../components/AccountFacts";
+import {
+  FirstSimulation,
+  LatestSimulation,
+} from "../components/LatestSimulation";
+import { SimulationsVsCash } from "../components/SimulationsVsCash";
+import { useDashboardData } from "../hooks/useDashboardData";
 
+/** Prva strana posle prijave: poslednja simulacija, stanje naloga i poređenje. */
 export default function DashboardView() {
   const { user } = useAuth();
-  const { profile, loading, fetchProfile } = useProfile();
+  const { simulations, ...account } = useDashboardData();
+  const items = simulations.data?.data ?? [];
 
-  useEffect(() => {
-    fetchProfile();
-  }, []);
-
-  const isBusiness = user?.role === UserRole.BUSINESS;
-  const userDisplayName = user?.name || "Korisnik";
-
-  if (loading || !profile) {
-    return (
-      <div className="flex items-center justify-center min-h-100">
-        <p className="text-xs text-slate-500 animate-pulse">
-          Učitavanje podataka...
-        </p>
-      </div>
-    );
-  }
+  const error =
+    simulations.error ??
+    account.profile.error ??
+    account.portfolios.error ??
+    account.documents.error ??
+    account.documentTypes.error;
 
   return (
-    <div className="space-y-8">
-      <DashboardHeader
-        userDisplayName={userDisplayName}
-        isBusiness={isBusiness}
-      />
+    <div className="space-y-10 text-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">
+          {user?.name ? `Zdravo, ${user.name}` : "Vaš pregled"}
+        </h1>
+        {items.length > 0 && (
+          <Link
+            href="/assets"
+            className="inline-flex h-12 items-center bg-primary px-6 font-bold text-primary-foreground hover:bg-primary-hover"
+          >
+            Nova simulacija
+          </Link>
+        )}
+      </div>
 
-      {/* 2. Glavni overview (metrike, kartice i aktivni planovi) */}
-      <ClientDashboardOverview />
-      <PortfolioGrowthChart />
+      {error && (
+        <p role="alert" className="font-semibold text-danger">
+          {getApiErrorMessage(error, "Deo podataka nije moguće učitati.")}
+        </p>
+      )}
+
+      {simulations.isPending && (
+        <div className="min-h-72 animate-pulse bg-muted motion-reduce:animate-none" />
+      )}
+      {simulations.data &&
+        (items.length > 0 ? (
+          <LatestSimulation simulation={items[0]} />
+        ) : (
+          <FirstSimulation />
+        ))}
+
+      <ConfirmEmailNote />
+      <RiskProfileNote onlyRenewal />
+      <AccountFacts {...account} />
+
+      {items.length > 1 && (
+        <SimulationsVsCash
+          simulations={items}
+          total={simulations.data?.meta.total ?? items.length}
+        />
+      )}
     </div>
   );
 }

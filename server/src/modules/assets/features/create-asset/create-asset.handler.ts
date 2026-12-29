@@ -49,6 +49,7 @@ export class CreateAssetHandler {
           model: dto.vehicle.model,
           production_year: dto.vehicle.production_year,
           fuel_type: dto.vehicle.fuel_type,
+          body_type: dto.vehicle.body_type,
         });
         await queryRunner.manager.save(Vehicle, vehicle);
 

@@ -7,6 +7,7 @@ import {
 } from "../types/asset.types";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
+import { BodyTypePicker } from "@/features/assets-catalog/components/BodyTypePicker";
 
 export const VehicleDetailsStep: React.FC<VehicleDetailsProps> = ({
   vehicle,
@@ -23,17 +24,19 @@ export const VehicleDetailsStep: React.FC<VehicleDetailsProps> = ({
   };
   const fuelTypeOptions = [
     { value: "", label: "Izaberi tip goriva...", disabled: true },
-    { value: "petrol", label: "Benzin (Petrol)" },
-    { value: "diesel", label: "Dizel (Diesel)" },
-    { value: "electric", label: "Električni (Electric)" },
-    { value: "hybrid", label: "Hibrid (Hybrid)" },
+    { value: "petrol", label: "Benzin" },
+    { value: "diesel", label: "Dizel" },
+    { value: "electric", label: "Električni" },
+    { value: "hybrid", label: "Hibrid" },
   ];
 
   return (
-    <div className="space-y-6 text-slate-900">
-      <div className="border-b border-slate-200 pb-2">
-        <h2 className="text-lg font-bold text-slate-900">2. Detalji vozila</h2>
-        <p className="text-xs text-slate-600 mt-1">
+    <div className="space-y-6 text-foreground">
+      <div>
+        <h2 className="text-2xl font-extrabold tracking-tight">
+          Detalji vozila
+        </h2>
+        <p className="mt-1 text-subtle">
           Unesite tehničke specifikacije i podatke o vozilu.
         </p>
       </div>
@@ -81,6 +84,12 @@ export const VehicleDetailsStep: React.FC<VehicleDetailsProps> = ({
           }
         />
       </div>
+
+      <BodyTypePicker
+        legend="Karoserija"
+        selected={vehicle.body_type ? [vehicle.body_type] : []}
+        onChange={([bodyType]) => handleVehicleChange("body_type", bodyType)}
+      />
     </div>
   );
 };

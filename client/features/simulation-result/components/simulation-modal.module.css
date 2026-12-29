@@ -1,0 +1,55 @@
+.form {
+  --range-fill: var(--primary);
+  --range-rest: var(--accent-strong);
+}
+
+.kinds {
+  display: grid;
+  border: 2px solid var(--foreground);
+}
+
+.kind {
+  padding: 1rem 1.125rem;
+  cursor: pointer;
+}
+
+.kind:has(:checked) {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.kind:has(:focus-visible) {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.kind strong {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.payment {
+  font-size: clamp(2.75rem, 9vw, 4rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+  transition: opacity 150ms;
+}
+
+.payment[data-updating="true"] {
+  opacity: 0.6;
+}
+
+@media (min-width: 40rem) {
+  .kinds {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .payment {
+    transition: none;
+  }
+}

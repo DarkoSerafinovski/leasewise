@@ -1,6 +1,3 @@
-import React from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-
 interface PaginationProps {
   currentPage: number;
   totalPages: number;
@@ -8,91 +5,78 @@ interface PaginationProps {
   className?: string;
 }
 
-export const Pagination: React.FC<PaginationProps> = ({
+/** Brojevi strana, sa `null` na mestu preskočenih. */
+function getPageNumbers(current: number, total: number): (number | null)[] {
+  if (total <= 5) return Array.from({ length: total }, (_, i) => i + 1);
+  if (current <= 3) return [1, 2, 3, null, total];
+  if (current >= total - 2) return [1, null, total - 2, total - 1, total];
+  return [1, null, current, null, total];
+}
+
+const BUTTON =
+  "h-11 min-w-11 cursor-pointer border px-3 font-semibold transition-colors disabled:cursor-default";
+const IDLE =
+  "border-input bg-card hover:border-foreground disabled:opacity-40 disabled:hover:border-input";
+
+export function Pagination({
   currentPage,
   totalPages,
   onPageChange,
   className = "",
-}) => {
+}: PaginationProps) {
   if (totalPages <= 1) return null;
 
-  const getPageNumbers = () => {
-    const pages: (number | string)[] = [];
-    const maxVisiblePages = 5;
-
-    if (totalPages <= maxVisiblePages) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i);
-    } else {
-      if (currentPage <= 3) {
-        pages.push(1, 2, 3, "...", totalPages);
-      } else if (currentPage >= totalPages - 2) {
-        pages.push(1, "...", totalPages - 2, totalPages - 1, totalPages);
-      } else {
-        pages.push(1, "...", currentPage, "...", totalPages);
-      }
-    }
-    return pages;
-  };
-
   return (
-    <div className={`flex items-center justify-between px-2 py-4 ${className}`}>
-      <span className="text-xs text-slate-600">
-        Strana{" "}
-        <span className="text-slate-900 font-semibold">{currentPage}</span> od{" "}
-        <span className="text-slate-900 font-semibold">{totalPages}</span>
-      </span>
-
-      <div className="flex items-center gap-1.5">
+    <nav
+      aria-label="Strane"
+      className={`flex flex-wrap items-center justify-between gap-4 py-5 ${className}`}
+    >
+      <p className="text-subtle">
+        Strana <strong className="text-foreground">{currentPage}</strong> od{" "}
+        <strong className="text-foreground">{totalPages}</strong>
+      </p>
+      <div className="flex items-center gap-2">
         <button
+          type="button"
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage === 1}
-          className="flex items-center gap-1 px-3 py-2 text-xs font-medium rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-2xs"
+          className={`${BUTTON} ${IDLE}`}
         >
-          <ChevronLeft size={14} />
-          <span>Prethodna</span>
+          Prethodna
         </button>
-
-        <div className="hidden sm:flex items-center gap-1">
-          {getPageNumbers().map((page, index) => {
-            if (page === "...") {
-              return (
-                <span
-                  key={`dots-${index}`}
-                  className="px-2 text-xs text-slate-400"
-                >
-                  ...
-                </span>
-              );
-            }
-
-            const pageNum = page as number;
-            const isActive = currentPage === pageNum;
-
-            return (
+        <div className="hidden items-center gap-2 sm:flex">
+          {getPageNumbers(currentPage, totalPages).map((page, index) =>
+            page === null ? (
+              <span key={`razmak-${index}`} className="px-1 text-subtle">
+                ...
+              </span>
+            ) : (
               <button
-                key={pageNum}
-                onClick={() => onPageChange(pageNum)}
-                className={`w-9 h-9 text-xs font-semibold rounded-xl border transition-all ${
-                  isActive
-                    ? "bg-cyan-50 border-cyan-300 text-cyan-700 shadow-2xs"
-                    : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300"
+                key={page}
+                type="button"
+                onClick={() => onPageChange(page)}
+                aria-current={page === currentPage ? "page" : undefined}
+                aria-label={`Strana ${page}`}
+                className={`${BUTTON} ${
+                  page === currentPage
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : IDLE
                 }`}
               >
-                {pageNum}
+                {page}
               </button>
-            );
-          })}
+            ),
+          )}
         </div>
-
         <button
+          type="button"
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage === totalPages}
-          className="flex items-center gap-1 px-3 py-2 text-xs font-medium rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-2xs"
+          className={`${BUTTON} ${IDLE}`}
         >
-          <span>Sledeća</span>
-          <ChevronRight size={14} />
+          Sledeća
         </button>
       </div>
-    </div>
+    </nav>
   );
-};
+}

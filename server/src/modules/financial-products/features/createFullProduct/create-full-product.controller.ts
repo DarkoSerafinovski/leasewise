@@ -1,13 +1,5 @@
-import {
-  Controller,
-  Post,
-  Body,
-  UseGuards,
-  HttpCode,
-  HttpStatus,
-} from '@nestjs/common';
+import { Controller, Post, Body, HttpCode, HttpStatus } from '@nestjs/common';
 import { CreateFullProductHandler } from './create-full-product.handler';
-import { RolesGuard } from 'src/modules/auth/guards/roles.guard';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { CreateFullProductDto } from './create-full-product.dto';
 
@@ -18,7 +10,6 @@ export class CreateFullProductController {
   ) {}
 
   @Post()
-  @UseGuards(RolesGuard)
   @Roles('admin')
   @HttpCode(HttpStatus.CREATED)
   async create(@Body() dto: CreateFullProductDto) {

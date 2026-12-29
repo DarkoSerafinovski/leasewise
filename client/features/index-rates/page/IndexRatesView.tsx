@@ -1,116 +1,69 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { Input } from "@/components/ui/Input";
+import { ResourceView } from "@/features/admin/components/ResourceView";
 import {
-  IndexRate,
-  IndexRatePayload,
-  useIndexRates,
-} from "../hooks/useIndexRates";
-import { PageHeader } from "@/features/admin/components/PageHeader";
-import { IndexRateTable } from "../components/IndexRateTable";
-import { IndexRateModal } from "../components/IndexRateModal";
+  loadList,
+  useAdminResource,
+} from "@/features/admin/hooks/useAdminResource";
+import { formatDate } from "@/lib/format";
+import { queryKeys } from "@/lib/query-keys";
+import type { IndexRate, IndexRatePayload } from "../hooks/useIndexRates";
+
+/** Stopa se unosi na tri decimale, pa se tako i prikazuje. */
+const formatRate = (value: string | number) =>
+  `${Number(value).toLocaleString("sr-RS", { maximumFractionDigits: 3 })}%`;
 
 export default function IndexRatesView() {
-  const {
-    rates,
-    loading,
-    error,
-    fetchRates,
-    createRate,
-    updateRate,
-    deleteRate,
-  } = useIndexRates();
-
-  useEffect(() => {
-    fetchRates();
-  }, [fetchRates]);
-
-  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
-  const [editingRate, setEditingRate] = useState<IndexRate | null>(null);
-
-  const [deleteId, setDeleteId] = useState<string | null>(null);
-  const [isDeleting, setIsDeleting] = useState<boolean>(false);
-
-  const handleOpenCreateModal = () => {
-    setEditingRate(null);
-    setIsModalOpen(true);
-  };
-
-  const handleOpenEditModal = (rate: IndexRate) => {
-    setEditingRate(rate);
-    setIsModalOpen(true);
-  };
-
-  const handleFormSubmit = async (
-    payload: IndexRatePayload,
-    editingId?: string,
-  ) => {
-    if (editingId) {
-      await updateRate(editingId, payload);
-    } else {
-      await createRate(payload);
-    }
-  };
-
-  const promptDelete = (id: string) => {
-    setDeleteId(id);
-  };
-
-  const handleConfirmDelete = async () => {
-    if (!deleteId) return;
-    setIsDeleting(true);
-    try {
-      await deleteRate(deleteId);
-      setDeleteId(null);
-    } catch {
-      alert("Brisanje nije uspelo.");
-    } finally {
-      setIsDeleting(false);
-    }
-  };
+  const resource = useAdminResource<IndexRate, IndexRatePayload>({
+    name: "index-rates",
+    load: loadList("/index-rates"),
+    createUrl: "/index-rates",
+    alsoInvalidate: [queryKeys.financialProducts.all],
+  });
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
-      <PageHeader
-        title="Referentne stope"
-        description="Upravljanje Euriborom i drugim referentnim stopama."
-        buttonText="+ Nova stopa"
-        onButtonClick={handleOpenCreateModal}
-      />
-
-      {error && (
-        <div className="bg-red-50 text-red-600 p-4 rounded-lg mb-4 text-sm">
-          {error}
-        </div>
+    <ResourceView
+      title="Referentne stope"
+      lead="Dodaju se na nominalnu kamatu kod proizvoda sa promenljivom stopom, pa izmena odmah menja rate."
+      addLabel="Nova stopa"
+      editTitle="Izmena stope"
+      emptyText="Još nema referentnih stopa."
+      resource={resource}
+      getName={(item) => item.name}
+      renderDetails={(item) => (
+        <>
+          <strong className="text-foreground">
+            {formatRate(item.current_value)}
+          </strong>
+          , izmenjeno {formatDate(item.last_updated)}
+        </>
       )}
-
-      {loading ? (
-        <div className="text-center py-10 text-gray-500">Učitavanje...</div>
-      ) : (
-        <IndexRateTable
-          rates={rates}
-          onEdit={handleOpenEditModal}
-          onDelete={promptDelete}
-        />
+      renderFields={(item) => (
+        <>
+          <Input
+            label="Naziv"
+            name="name"
+            defaultValue={item?.name}
+            required
+            placeholder="3M EURIBOR"
+          />
+          <Input
+            label="Trenutna vrednost (%)"
+            name="current_value"
+            type="number"
+            step="0.001"
+            min="-10"
+            max="50"
+            defaultValue={item ? Number(item.current_value) : ""}
+            required
+          />
+        </>
       )}
-
-      <IndexRateModal
-        key={isModalOpen ? (editingRate?.id ?? "new") : "closed"}
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onSuccess={handleFormSubmit}
-        editingRate={editingRate}
-      />
-
-      <ConfirmModal
-        isOpen={!!deleteId}
-        title="Brisanje referentne stope"
-        message="Da li ste sigurni da želite da obrišete ovu referentnu stopu? Ova akcija se ne može opozvati."
-        onClose={() => setDeleteId(null)}
-        onConfirm={handleConfirmDelete}
-        isLoading={isDeleting}
-      />
-    </div>
+      toDto={(form) => ({
+        name: String(form.get("name")).trim(),
+        current_value: Number(form.get("current_value")),
+      })}
+    />
   );
 }

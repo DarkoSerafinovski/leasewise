@@ -1,10 +1,12 @@
 import {
   IsBoolean,
+  IsEnum,
   IsNotEmpty,
   IsOptional,
   IsString,
   Matches,
 } from 'class-validator';
+import { DocumentAudience } from 'src/common/entities/document-types.entity';
 
 export class UpdateDocumentTypeDto {
   @IsOptional()
@@ -24,4 +26,14 @@ export class UpdateDocumentTypeDto {
   @IsOptional()
   @IsBoolean()
   is_mandatory?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  proves_income?: boolean;
+
+  @IsOptional()
+  @IsEnum(DocumentAudience, {
+    message: 'Izaberite da li dokument važi za sve, fizička lica ili firme.',
+  })
+  audience?: DocumentAudience;
 }

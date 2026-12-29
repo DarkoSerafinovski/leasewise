@@ -45,7 +45,7 @@ export class ProductConditionsDto {
 
   @IsInt()
   @Min(1)
-  @Max(120)
+  @Max(360)
   @Type(() => Number)
   max_tenure_months!: number;
 

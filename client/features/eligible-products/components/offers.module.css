@@ -1,0 +1,165 @@
+/* Uslovi: iste boje kao početna, žuta danju i tamnoplava noću. */
+.terms {
+  --range-fill: #1d3fbf;
+  --range-rest: #ffffff;
+
+  display: grid;
+  gap: 1.5rem 2.5rem;
+  padding: 1.5rem 1.25rem;
+  background: #ffd21f;
+  color: #14161c;
+}
+
+:global(.dark) .terms {
+  --range-fill: #ffd21f;
+  --range-rest: #38458f;
+
+  background: #0a1030;
+  color: #fff8dc;
+}
+
+.sliders {
+  display: grid;
+  gap: 1rem 2rem;
+}
+
+.offers {
+  display: grid;
+  gap: 1.25rem;
+}
+
+/* Ponuda: natpis i rata gore, put sa autom, pa uslovi. */
+.offer {
+  --car: #1d3fbf;
+  --car-shade: #142c8a;
+  --car-light: #5f7ff0;
+  --car-shadow: transparent;
+  --beam: 0;
+  --lane: var(--foreground);
+  --soft: var(--subtle);
+
+  display: block;
+  overflow: hidden;
+  border: 2px solid var(--foreground);
+  background: var(--card);
+  transition: border-color 150ms;
+}
+
+:global(.dark) .offer {
+  --car: #ffd21f;
+  --car-shade: #d99e00;
+  --car-light: #ffec9c;
+  --beam: 0.5;
+}
+
+.offer[data-best="true"] {
+  --car: #ffd21f;
+  --car-shade: #d99e00;
+  --car-light: #ffec9c;
+  --lane: #d9e1ff;
+  --soft: #d9e1ff;
+
+  border-color: #1d3fbf;
+  background: #1d3fbf;
+  color: #ffffff;
+}
+
+.offer:is(:hover, :focus-visible) {
+  --car-motion: running;
+  --beam: 0.6;
+
+  border-color: var(--primary);
+}
+
+.offer[data-best="true"]:hover {
+  border-color: var(--foreground);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  padding: 1.25rem 1.25rem 0;
+}
+
+.soft {
+  color: var(--soft);
+}
+
+.cost {
+  font-size: clamp(2.25rem, 5vw, 3.25rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+
+.lane {
+  --car-size: 7.5rem;
+
+  position: relative;
+  height: 3.75rem;
+  margin: 0 1.25rem;
+  border-bottom: 4px solid var(--lane);
+}
+
+.laneCar {
+  position: absolute;
+  bottom: -0.25rem;
+  left: calc((100% - var(--car-size)) * var(--position));
+  width: var(--car-size);
+  transition: left 900ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 0.75rem 1.5rem;
+  justify-content: space-between;
+  padding: 1rem 1.25rem 1.25rem;
+}
+
+.details dd {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.notice {
+  padding: 0 1.25rem 1.25rem;
+  font-weight: 600;
+}
+
+@media (min-width: 40rem) {
+  .sliders {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .terms {
+    padding: 2rem;
+  }
+
+  .head,
+  .details,
+  .notice {
+    padding-inline: 1.75rem;
+  }
+
+  .lane {
+    --car-size: 11rem;
+
+    height: 4.75rem;
+    margin-inline: 1.75rem;
+  }
+
+  .details {
+    grid-template-columns: repeat(4, auto);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .laneCar {
+    transition: none;
+  }
+}

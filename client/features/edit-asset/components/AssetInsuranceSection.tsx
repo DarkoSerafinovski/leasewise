@@ -1,7 +1,6 @@
 import React from "react";
-import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { AssetInsuranceRow } from "./AssetInsuranceRow";
+import { AssetInsuranceRow } from "@/features/asset-form/components/AssetInsuranceRow";
 import { AssetDetails, Insurance } from "../../assets-catalog/types/assets";
 
 export enum InsuranceType {
@@ -75,13 +74,13 @@ export const AssetInsuranceSection: React.FC<AssetInsuranceSectionProps> = ({
   };
 
   return (
-    <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-6 lg:p-8 backdrop-blur-sm space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-2">
+    <div className="space-y-6 border-t-2 border-foreground pt-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
+          <h2 className="text-2xl font-extrabold tracking-tight">
             Polise osiguranja
           </h2>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="mt-1 text-subtle">
             Upravljajte troškovima i vrstama osiguranja za ovaj asset.
           </p>
         </div>
@@ -90,16 +89,14 @@ export const AssetInsuranceSection: React.FC<AssetInsuranceSectionProps> = ({
           variant="outline"
           onClick={handleAddInsurance}
           disabled={insurances.length >= availableInsuranceTypes.length}
-          className="bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border-emerald-500/30 whitespace-nowrap"
         >
-          <Plus className="h-4 w-4" />
           Dodaj osiguranje
         </Button>
       </div>
 
       <div className="space-y-4">
         {insurances.length === 0 ? (
-          <div className="text-center py-8 border border-dashed border-slate-800 rounded-xl text-slate-500 text-sm">
+          <div className="border-2 border-border p-6">
             Nema unetih polisa osiguranja. Kliknite na dugme iznad da dodate
             novu.
           </div>
@@ -107,10 +104,12 @@ export const AssetInsuranceSection: React.FC<AssetInsuranceSectionProps> = ({
           insurances.map((item: Insurance, index: number) => (
             <AssetInsuranceRow
               key={item.id || index}
-              item={item}
+              tone="dark"
               index={index}
-              insurances={insurances}
-              availableInsuranceTypes={availableInsuranceTypes}
+              insuranceType={item.insurance_type}
+              annualPremium={item.annual_premium}
+              selectedTypes={insurances.map((ins) => ins.insurance_type)}
+              options={availableInsuranceTypes}
               currencySymbol={currencySymbol}
               onTypeChange={handleTypeChange}
               onPremiumChange={handlePremiumChange}

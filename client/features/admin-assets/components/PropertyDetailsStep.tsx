@@ -1,5 +1,5 @@
 import React from "react";
-import { Maximize2, MapPin, DollarSign, Receipt } from "lucide-react";
+import { Maximize2, MapPin, Euro, Receipt } from "lucide-react";
 import { PropertyDetailsProps, PropertyData } from "../types/asset.types";
 import { Input } from "@/components/ui/Input";
 
@@ -18,12 +18,12 @@ export const PropertyDetailsStep: React.FC<PropertyDetailsProps> = ({
   };
 
   return (
-    <div className="space-y-6 text-slate-900">
-      <div className="border-b border-slate-200 pb-2">
-        <h2 className="text-lg font-bold text-slate-900">
-          2. Detalji nekretnine
+    <div className="space-y-6 text-foreground">
+      <div>
+        <h2 className="text-2xl font-extrabold tracking-tight">
+          Detalji nekretnine
         </h2>
-        <p className="text-xs text-slate-600 mt-1">
+        <p className="mt-1 text-subtle">
           Unesite kvadraturu, zonu lokacije i finansijske parametre nekretnine.
         </p>
       </div>
@@ -68,7 +68,7 @@ export const PropertyDetailsStep: React.FC<PropertyDetailsProps> = ({
               e.target.value === "" ? "" : Number(e.target.value),
             )
           }
-          icon={DollarSign}
+          icon={Euro}
         />
 
         <Input

@@ -1,14 +1,17 @@
 // src/modules/financial-products/entities/product-eligibility.entity.ts
 import {
-  Entity,
-  PrimaryGeneratedColumn,
   Column,
-  ManyToOne,
+  Entity,
+  Index,
   JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn,
 } from 'typeorm';
 import { FinancialProduct } from './financial-product.entity';
 import { AssetType } from 'src/common/entities/asset.entity';
 
+@Index('IDX_product_eligibility_product_id', ['product'])
+@Index('IDX_product_eligibility_asset_type', ['asset_type'])
 @Entity('product_eligibility')
 export class ProductEligibility {
   @PrimaryGeneratedColumn('uuid')

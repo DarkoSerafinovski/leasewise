@@ -1,14 +1,16 @@
 import {
-  Entity,
-  PrimaryGeneratedColumn,
   Column,
-  OneToOne,
+  Entity,
+  Index,
   JoinColumn,
   ManyToOne,
+  OneToOne,
+  PrimaryGeneratedColumn,
 } from 'typeorm';
 import { FinancialProduct } from './financial-product.entity';
 import { IndexRate } from './index-rate.entity';
 
+@Index('IDX_product_conditions_index_rate_id', ['index_rate_id'])
 @Entity('product_conditions')
 export class ProductCondition {
   @PrimaryGeneratedColumn('uuid')

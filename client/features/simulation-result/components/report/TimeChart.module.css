@@ -1,0 +1,116 @@
+.chart {
+  display: grid;
+  grid-template-columns: 4.75rem minmax(0, 1fr);
+  margin-top: 1.5rem;
+  padding-right: 0.75rem;
+  color: var(--subtle);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.scale {
+  position: relative;
+}
+
+.scale span {
+  position: absolute;
+  right: 0.625rem;
+  white-space: nowrap;
+  translate: 0 -50%;
+}
+
+.plot {
+  position: relative;
+  height: clamp(13rem, 32vw, 20rem);
+}
+
+.plot:has(input:focus-visible) {
+  outline: 3px solid var(--ring);
+  outline-offset: 4px;
+}
+
+.plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.grid,
+.axis,
+.line {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.grid {
+  stroke: var(--border);
+  stroke-width: 1px;
+}
+
+.axis {
+  stroke: var(--foreground);
+  stroke-width: 2px;
+}
+
+.line {
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.cursor {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  background: var(--foreground);
+  pointer-events: none;
+  translate: -50% 0;
+}
+
+.cursor span {
+  position: absolute;
+  left: 50%;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 2px solid var(--background);
+  border-radius: 50%;
+  translate: -50% -50%;
+}
+
+/* Nevidljiv klizač preko grafikona: tastatura, dodir i čitači ekrana. */
+.plot input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  cursor: crosshair;
+  opacity: 0;
+  touch-action: pan-y;
+}
+
+/* Bez širine, da se vrednost klizača poklopi sa mestom na grafikonu. */
+.plot input::-webkit-slider-thumb {
+  width: 1px;
+  height: 100%;
+  appearance: none;
+}
+
+.plot input::-moz-range-thumb {
+  width: 1px;
+  height: 100%;
+  border: 0;
+}
+
+.months {
+  position: relative;
+  grid-column: 2;
+  height: 1.75rem;
+}
+
+.months span {
+  position: absolute;
+  top: 0.375rem;
+  translate: -50% 0;
+}

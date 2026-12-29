@@ -1,15 +1,25 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { Modal } from "@/components/ui/Modal";
+import { getApiErrorMessage } from "@/lib/api-error";
 import {
   CreateInvestmentPortfolioDto,
   InvestmentPortfolioResponse,
 } from "../types/Portfolios";
-import { MarketInstrumentResponse } from "@/app/(leasewise)/admin/investments/_investments_features/types/Investments";
+import { MarketInstrumentResponse } from "@/features/market-instruments/types/Investments";
+import {
+  usePortfolioPreview,
+  usePortfolioPreviews,
+} from "../hooks/usePortfolios";
+import { PORTFOLIO_PRESETS, PortfolioPreset } from "../portfolio-presets";
+import { useRiskProfile } from "@/features/investments-profile/hooks/useRiskProfile";
+import { formatPercent } from "@/lib/format";
+import { fitsRiskProfile, sortByFit } from "../portfolio-fit";
+import { FitLabel } from "./FitLabel";
 import { PortfolioCompositionSection } from "./PortfolioCompositionSection";
 
 interface PortfolioModalProps {
-  isOpen: boolean;
   onClose: () => void;
   onSubmit: (dto: CreateInvestmentPortfolioDto) => Promise<void>;
   initialData?: InvestmentPortfolioResponse | null;
@@ -17,7 +27,6 @@ interface PortfolioModalProps {
 }
 
 export function PortfolioModal({
-  isOpen,
   onClose,
   onSubmit,
   initialData,
@@ -42,6 +51,38 @@ export function PortfolioModal({
     (sum, item) => sum + Number(item.allocation_pct || 0),
     0,
   );
+
+  const { data: preview } = usePortfolioPreview(compositions);
+
+  // Predlog se nudi samo ako su svi njegovi instrumenti u katalogu.
+  const idByTicker = new Map(instruments.map((i) => [i.ticker, i.id]));
+  const toCompositions = (preset: PortfolioPreset) =>
+    Object.entries(preset.composition).map(([ticker, allocation]) => ({
+      instrument_id: idByTicker.get(ticker) ?? "",
+      allocation_pct: allocation,
+    }));
+  const availablePresets = PORTFOLIO_PRESETS.filter((preset) =>
+    Object.keys(preset.composition).every((ticker) => idByTicker.has(ticker)),
+  );
+  const presetPreviews = usePortfolioPreviews(
+    availablePresets.map(toCompositions),
+  );
+  const { data: riskProfile } = useRiskProfile();
+  const maxRiskScore = riskProfile?.risk_tolerance.max_risk_score;
+  const presets = sortByFit(
+    availablePresets.map((preset, index) => ({
+      ...preset,
+      riskScore: presetPreviews[index].data?.riskScore,
+    })),
+    maxRiskScore,
+  );
+
+  const handleApplyPreset = (preset: PortfolioPreset) => {
+    const isPresetName = PORTFOLIO_PRESETS.some((p) => p.name === name);
+    if (!name.trim() || isPresetName) setName(preset.name);
+    setCompositions(toCompositions(preset));
+    setError(null);
+  };
 
   const handleAddComposition = () => {
     setCompositions([
@@ -88,88 +129,91 @@ export function PortfolioModal({
       });
       onClose();
     } catch (err: unknown) {
-      if (err instanceof Error) {
-        setError(err.message);
-      } else {
-        setError("Došlo je do greške prilikom čuvanja portfolija.");
-      }
+      setError(getApiErrorMessage(err, "Portfolio nije sačuvan."));
     } finally {
       setLoading(false);
     }
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 overflow-y-auto text-slate-900">
-      <div className="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-6 border border-slate-200">
-        <div className="flex justify-between items-center mb-4 border-b border-slate-200 pb-3.5">
-          <h2 className="text-lg font-bold text-slate-900">
-            {initialData ? "Izmeni Portfolio" : "Kreiraj Novi Portfolio"}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg px-2 py-0.5 font-bold text-xl leading-none transition-colors cursor-pointer"
-          >
-            &times;
-          </button>
+    <Modal
+      title={initialData ? "Izmena portfolija" : "Nov portfolio"}
+      onClose={onClose}
+    >
+      {error && (
+        <div className="mb-4 border-2 border-danger p-4 font-semibold text-danger">
+          {error}
         </div>
+      )}
 
-        {error && (
-          <div className="mb-4 p-3.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm font-medium rounded-xl">
-            {error}
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <Input
+          label="Naziv portfolija"
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="npr. Dugoročni ETF portfolio"
+          required
+        />
+
+        {presets.length > 0 && (
+          <div>
+            <p className="mb-2 text-xl font-extrabold">Krenite od predloga</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {presets.map((preset) => (
+                <button
+                  key={preset.name}
+                  type="button"
+                  onClick={() => handleApplyPreset(preset)}
+                  className="cursor-pointer border-2 border-border p-3 text-left transition-colors hover:border-primary"
+                >
+                  <span className="block font-bold">{preset.name}</span>
+                  <span className="mt-0.5 block text-sm text-subtle">
+                    {preset.description}
+                  </span>
+                  <span className="mt-1.5 block text-sm">
+                    <FitLabel
+                      fits={fitsRiskProfile(preset.riskScore, maxRiskScore)}
+                    />
+                  </span>
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-sm text-subtle">
+              Predlog popunjava sastav, a vi možete da ga izmenite. Nije
+              investicioni savet.
+            </p>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
-                Naziv Portfolija
-              </label>
-              <Input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="npr. Dugoročni ETF portfolio"
-                required
-              />
-            </div>
-          </div>
+        <PortfolioCompositionSection
+          compositions={compositions}
+          instruments={instruments}
+          total={total}
+          onAdd={handleAddComposition}
+          onRemove={handleRemoveComposition}
+          onChange={handleCompositionChange}
+        />
 
-          <PortfolioCompositionSection
-            compositions={compositions}
-            instruments={instruments}
-            total={total}
-            onAdd={handleAddComposition}
-            onRemove={handleRemoveComposition}
-            onChange={handleCompositionChange}
-          />
+        <p className="text-body" aria-live="polite">
+          {preview
+            ? `Očekivani prinos: ${formatPercent(preview.expectedAnnualReturnPct)} godišnje, uz rizik (oscilaciju) od ${formatPercent(preview.annualVolatilityPct)}. Za svaki instrument uzima se niži od proseka za 5 i 10 godina.`
+            : "Prinos i rizik se prikazuju kada zbir udela bude 100%."}
+        </p>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-slate-200">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onClose}
-              className="border-slate-300 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 font-semibold rounded-xl cursor-pointer"
-            >
-              Otkaži
-            </Button>
-            <Button
-              type="submit"
-              disabled={loading}
-              className="bg-cyan-600 hover:bg-cyan-700 text-white font-semibold rounded-xl shadow-xs cursor-pointer"
-            >
-              {loading
-                ? "Čuvanje..."
-                : initialData
-                  ? "Sačuvaj izmene"
-                  : "Kreiraj portfolio"}
-            </Button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div className="flex justify-end gap-3 pt-4 border-t border-border">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Otkažite
+          </Button>
+          <Button type="submit" disabled={loading}>
+            {loading
+              ? "Čuvanje..."
+              : initialData
+                ? "Sačuvajte izmene"
+                : "Napravite portfolio"}
+          </Button>
+        </div>
+      </form>
+    </Modal>
   );
 }

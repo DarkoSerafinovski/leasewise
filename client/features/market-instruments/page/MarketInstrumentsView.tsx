@@ -1,28 +1,50 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { UserRole, useAuth } from "@/context/AuthContext";
+import {
+  AdminPage,
+  EmptyBlock,
+  LoadingBlock,
+} from "@/features/admin/components/admin-ui";
 import { useInvestments } from "../hooks/useInvestments";
 import {
   CreateFullInstrumentDto,
   MarketInstrumentResponse,
 } from "../types/Investments";
-import MarketInstrumentsHeader from "../components/MarketIntrumentHeader";
 import MarketInstrumentsTable from "../components/MarketInstrumentsTable";
+import { InstrumentDetailsModal } from "../components/InstrumentDetailsModal";
 import MarketInstrumentModal from "../components/MarketInstrumentModal";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { Input } from "@/components/ui/Input";
+import { Pagination } from "@/components/ui/Pagination";
+import { Select } from "@/components/ui/Select";
+import { ASSET_CLASS_LABELS } from "@/lib/format";
+
+const PAGE_SIZE = 20;
 
 export default function MarketInstrumentsView() {
+  const { user } = useAuth();
   const {
     instruments,
     loading,
     error,
+    clearError,
     fetchInstruments,
     createInstrument,
     updateInstrument,
     deleteInstrument,
   } = useInvestments();
 
+  const [search, setSearch] = useState("");
+  const [assetClass, setAssetClass] = useState("");
+  const [page, setPage] = useState(1);
+  const [toDelete, setToDelete] = useState<MarketInstrumentResponse | null>(
+    null,
+  );
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isViewMode, setIsViewMode] = useState(false);
+  const [viewed, setViewed] = useState<MarketInstrumentResponse | null>(null);
   const [editingInstrument, setEditingInstrument] =
     useState<MarketInstrumentResponse | null>(null);
 
@@ -44,6 +66,24 @@ export default function MarketInstrumentsView() {
     fetchInstruments();
   }, []);
 
+  const term = search.trim().toLowerCase();
+  const visibleInstruments = instruments.filter(
+    (item) =>
+      (!assetClass || item.asset_class === assetClass) &&
+      `${item.ticker} ${item.name}`.toLowerCase().includes(term),
+  );
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(visibleInstruments.length / PAGE_SIZE),
+  );
+  // Posle brisanja poslednjeg reda na strani prelazi se na prethodnu.
+  const currentPage = Math.min(page, totalPages);
+  const pageInstruments = visibleInstruments.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
+  );
+
   const handleOpenCreateModal = () => {
     setEditingInstrument(null);
     setFormData({
@@ -59,7 +99,7 @@ export default function MarketInstrumentsView() {
         worst_year_drawdown: 0,
       },
     });
-    setIsViewMode(false);
+    clearError();
     setIsModalOpen(true);
   };
 
@@ -80,20 +120,7 @@ export default function MarketInstrumentsView() {
           }
         : undefined,
     });
-    setIsViewMode(false);
-    setIsModalOpen(true);
-  };
-
-  const handleOpenViewModal = (item: MarketInstrumentResponse) => {
-    setEditingInstrument(item);
-    setFormData({
-      ticker: item.ticker,
-      name: item.name,
-      asset_class: item.asset_class,
-      expense_ratio_pct: item.expense_ratio_pct,
-      yields: item.yields,
-    });
-    setIsViewMode(true);
+    clearError();
     setIsModalOpen(true);
   };
 
@@ -115,8 +142,6 @@ export default function MarketInstrumentsView() {
       worst_year_drawdown: Number(formData.yields?.worst_year_drawdown || 0),
     };
 
-    console.log("Šaljem na bekend:", payload);
-
     if (editingInstrument) {
       success = await updateInstrument(editingInstrument.id, payload);
     } else {
@@ -129,57 +154,103 @@ export default function MarketInstrumentsView() {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (confirm("Da li ste sigurni da želite da obrišete ovaj instrument?")) {
-      await deleteInstrument(id);
-    }
+  const handleConfirmDelete = async () => {
+    if (toDelete && (await deleteInstrument(toDelete.id))) setToDelete(null);
   };
 
-  const getAssetClassBadgeColor = (assetClass: string) => {
-    switch (assetClass) {
-      case "EQUITY":
-        return "bg-cyan-50 text-cyan-700 border border-cyan-200";
-      case "FIXED_INCOME":
-        return "bg-emerald-50 text-emerald-700 border border-emerald-200";
-      case "COMMODITY":
-        return "bg-amber-50 text-amber-700 border border-amber-200";
-      case "CRYPTO":
-        return "bg-purple-50 text-purple-700 border border-purple-200";
-      default:
-        return "bg-slate-100 text-slate-700 border border-slate-200";
-    }
-  };
+  const isAdmin = user?.role === UserRole.ADMIN;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <div className="p-6 space-y-6 max-w-7xl mx-auto">
-        <MarketInstrumentsHeader onOpenCreateModal={handleOpenCreateModal} />
-
-        {error && (
-          <div className="rounded-xl bg-rose-50 p-4 text-sm font-medium text-rose-700 border border-rose-200 shadow-2xs">
-            {error}
-          </div>
-        )}
-
-        <MarketInstrumentsTable
-          instruments={instruments}
-          loading={loading}
-          getAssetClassBadgeColor={getAssetClassBadgeColor}
-          onView={handleOpenViewModal}
-          onEdit={handleOpenEditModal}
-          onDelete={handleDelete}
+    <AdminPage
+      title="Tržišni instrumenti"
+      lead="Prinosi su prosečni godišnji, u evrima. Ako instrument nema toliko dugu istoriju, računaju se od početka dostupnih podataka."
+      error={isModalOpen || toDelete ? null : error}
+      action={
+        isAdmin && (
+          <Button onClick={handleOpenCreateModal}>Nov instrument</Button>
+        )
+      }
+    >
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Input
+          label="Pretraga"
+          type="search"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
+          placeholder="Oznaka ili naziv"
         />
+        <Select
+          label="Klasa"
+          value={assetClass}
+          onChange={(e) => {
+            setAssetClass(e.target.value);
+            setPage(1);
+          }}
+          options={[
+            { value: "", label: "Sve" },
+            ...Object.entries(ASSET_CLASS_LABELS).map(([value, label]) => ({
+              value,
+              label,
+            })),
+          ]}
+        />
+      </div>
 
+      {loading && instruments.length === 0 && <LoadingBlock />}
+      {!loading && !error && visibleInstruments.length === 0 && (
+        <EmptyBlock>Nijedan instrument ne odgovara filterima.</EmptyBlock>
+      )}
+      {visibleInstruments.length > 0 && (
+        <div>
+          <MarketInstrumentsTable
+            instruments={pageInstruments}
+            isAdmin={isAdmin}
+            onView={setViewed}
+            onEdit={handleOpenEditModal}
+            onDelete={(item) => {
+              clearError();
+              setToDelete(item);
+            }}
+          />
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={setPage}
+          />
+        </div>
+      )}
+
+      {isModalOpen && (
         <MarketInstrumentModal
-          isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
           onSubmit={handleSubmit}
           editingInstrument={editingInstrument}
-          isViewMode={isViewMode}
+          error={error}
+          isSaving={loading}
           formData={formData}
           setFormData={setFormData}
         />
-      </div>
-    </div>
+      )}
+
+      {viewed && (
+        <InstrumentDetailsModal
+          instrument={viewed}
+          onClose={() => setViewed(null)}
+        />
+      )}
+
+      <ConfirmModal
+        isOpen={!!toDelete}
+        title="Brisanje"
+        message={`„${toDelete?.name}“ će biti trajno obrisan. Ovo ne može da se opozove.`}
+        error={error}
+        onClose={() => setToDelete(null)}
+        onConfirm={handleConfirmDelete}
+        isLoading={loading}
+      />
+    </AdminPage>
   );
 }

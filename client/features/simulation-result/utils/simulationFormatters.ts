@@ -1,3 +1,5 @@
+import { formatMoney, formatPercent, formatMonths } from "@/lib/format";
+
 // Rečnik prevoda za sve nazive sekcija i parametara
 export const translationMap: Record<string, string> = {
   // Sekcije
@@ -8,7 +10,7 @@ export const translationMap: Record<string, string> = {
   amortization_details: "Detalji amortizacije i kredita",
 
   // Osnovni podaci o imovini i kreditu
-  assetPrice: "Cena imovine",
+  assetPrice: "Cena vozila",
   totalDownPayment: "Ukupno učešće",
   totalInstallmentsPaid: "Ukupno plaćene rate",
   totalInterest: "Ukupna kamata",
@@ -101,22 +103,16 @@ export const formatValue = (key: string, value: unknown): string => {
     "months",
   ]);
 
-  // Formatiranje broja sa 2 decimale na srpskom (10.551,09)
-  const formattedNumber = num.toLocaleString("sr-RS", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-
   if (currencyFields.has(cleanKey)) {
-    return `${formattedNumber} €`;
+    return formatMoney(num);
   }
 
   if (percentageFields.has(cleanKey)) {
-    return `${formattedNumber}%`;
+    return formatPercent(num);
   }
 
   if (monthFields.has(cleanKey)) {
-    return `${Math.round(num)} meseci`;
+    return formatMonths(num);
   }
 
   // Generičko formatiranje za sve ostale brojeve

@@ -1,4 +1,5 @@
 import { Controller, Get } from '@nestjs/common';
+import { CurrentUser } from 'src/modules/auth/decorators/current-user.decorator';
 import { FindAllDocumentTypesHandler } from './find-all-document-types.handler';
 
 @Controller('documents')
@@ -8,7 +9,7 @@ export class FindAllDocumentTypesController {
   ) {}
 
   @Get('types')
-  async findAll() {
-    return this.findAllDocumentTypesHandler.execute();
+  async findAll(@CurrentUser('role') role: string) {
+    return this.findAllDocumentTypesHandler.execute(role);
   }
 }

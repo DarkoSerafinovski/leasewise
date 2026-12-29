@@ -1,0 +1,469 @@
+/* Boje dolaze iz `components/public/public.module.css`. */
+.page {
+  --debt: var(--band);
+  --on-debt: var(--on-band);
+  --on-debt-soft: var(--on-band-soft);
+  --interest: var(--sun);
+}
+
+.layout {
+  display: grid;
+  gap: 2.5rem;
+  max-width: 84rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+}
+
+.inputs,
+.results {
+  min-width: 0;
+}
+
+.title {
+  max-width: 12ch;
+  margin-bottom: 1.75rem;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+}
+
+.form,
+.detailsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.125rem 1rem;
+  align-items: end;
+}
+
+.label {
+  display: block;
+  margin-bottom: 0.375rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.inputWrap {
+  position: relative;
+}
+
+.input {
+  width: 100%;
+  height: 2.875rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--field-line);
+  border-radius: 4px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: 1.0625rem;
+}
+
+.inputWrap .input {
+  padding-right: 3.75rem;
+  appearance: textfield;
+}
+
+.input::-webkit-inner-spin-button,
+.input::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
+.input::placeholder {
+  color: var(--ink-soft);
+  opacity: 0.85;
+}
+
+.input[aria-invalid] {
+  border-color: var(--error);
+}
+
+.unit {
+  position: absolute;
+  inset: 0 0.75rem 0 auto;
+  display: flex;
+  align-items: center;
+  color: var(--ink-soft);
+  pointer-events: none;
+}
+
+.details {
+  grid-column: 1 / -1;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+}
+
+.details summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hint {
+  margin: 0.5rem 0 1rem;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.check {
+  display: flex;
+  gap: 0.625rem;
+  align-items: flex-start;
+  margin-top: 1rem;
+  line-height: 1.35;
+}
+
+.check input {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--strong);
+}
+
+.page :is(input, select, summary, a):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.error {
+  margin: 0.375rem 0;
+  color: var(--error);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.stale {
+  opacity: 0.6;
+  transition: opacity 150ms;
+}
+
+/* Odgovor */
+.answer {
+  padding: 1.5rem 1.25rem;
+  background: var(--debt);
+  color: var(--on-debt);
+}
+
+.figure {
+  font-size: clamp(3rem, 15vw, 5.5rem);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+
+.figure span {
+  margin-left: 0.4em;
+  font-size: 0.32em;
+  letter-spacing: -0.01em;
+}
+
+.answerText {
+  max-width: 52ch;
+  margin: 1rem 0 1.75rem;
+  color: var(--on-debt-soft);
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+
+.breakdown {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.breakdownRow {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 1rem;
+}
+
+.breakdownRow dd {
+  font-weight: 600;
+}
+
+.bar {
+  grid-column: 1 / -1;
+  height: 0.5rem;
+  background: var(--interest);
+  transition: width 250ms ease-out;
+}
+
+/* Poređenje */
+.compare {
+  margin-top: 2.5rem;
+}
+
+.compare h2,
+.similar h2,
+.invest h2 {
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.table {
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+  margin-top: 1rem;
+  border-collapse: collapse;
+}
+
+.table thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.table tbody,
+.table tr,
+.table tbody th,
+.table td {
+  display: block;
+}
+
+.table tr {
+  padding: 1rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+.table tbody th {
+  margin-bottom: 0.5rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.rowNote {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+.rowNote strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.table td {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.125rem 0;
+}
+
+.table td::before {
+  content: attr(data-label);
+  color: var(--ink-soft);
+}
+
+.table .total {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.note {
+  max-width: 65ch;
+  margin-top: 1.25rem;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+/* Prelaz ka simulaciji */
+.invest {
+  margin-top: 2.5rem;
+  padding: 1.5rem 1.25rem;
+  background: var(--interest);
+  color: #10241c;
+}
+
+.invest h2 {
+  max-width: 24ch;
+}
+
+.invest p {
+  max-width: 58ch;
+  margin-top: 0.75rem;
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+
+.cta {
+  display: inline-block;
+  margin-top: 1.25rem;
+  padding: 0.8125rem 1.25rem;
+  border-radius: 4px;
+  background: #10241c;
+  color: #f3faf5;
+  font-weight: 600;
+}
+
+.cta:hover {
+  background: #0b3b2b;
+}
+
+.page .invest .cta:focus-visible {
+  outline-color: #10241c;
+}
+
+.invest .investNote {
+  font-size: 0.9375rem;
+}
+
+/* Slična vozila iz kataloga */
+.similar {
+  margin-top: 2.5rem;
+  scroll-margin-top: 5rem;
+}
+
+.similar .note {
+  margin-top: 0.5rem;
+  font-size: 1.0625rem;
+}
+
+.vehicles {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+}
+
+.vehicle {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 2px solid var(--ink);
+  background: var(--field);
+}
+
+.vehicle:hover {
+  border-color: var(--strong);
+}
+
+.vehicleText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 1rem 1.125rem;
+}
+
+.vehicleModel {
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.vehiclePrice {
+  margin-top: auto;
+  padding-top: 1rem;
+  color: var(--strong);
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.vehicleAction {
+  margin-top: 0.75rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar,
+  .stale {
+    transition: none;
+  }
+}
+
+@media (min-width: 48rem) {
+  .layout {
+    padding: 3rem 2rem 5rem;
+  }
+
+  .answer,
+  .invest {
+    padding: 2rem;
+  }
+
+  .vehicles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .table {
+    display: table;
+  }
+
+  .table thead tr {
+    border-top: 0;
+  }
+
+  .table thead {
+    position: static;
+    display: table-header-group;
+    clip-path: none;
+  }
+
+  .table tbody {
+    display: table-row-group;
+  }
+
+  .table tr {
+    display: table-row;
+  }
+
+  .table tbody th,
+  .table td {
+    display: table-cell;
+    margin: 0;
+    padding: 0.875rem 0 0.875rem 1rem;
+    border-top: 1px solid var(--rule);
+    vertical-align: top;
+  }
+
+  .table tbody th,
+  .table thead th:first-child {
+    padding-left: 0;
+    text-align: left;
+  }
+
+  .table thead th {
+    padding: 0 0 0.625rem 1rem;
+    color: var(--ink-soft);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: right;
+    vertical-align: bottom;
+  }
+
+  .table td {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .table td::before {
+    content: none;
+  }
+}
+
+@media (min-width: 48rem) {
+  .layout {
+    padding-inline: 3rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .layout {
+    grid-template-columns: 22rem minmax(0, 1fr);
+    gap: 4rem;
+  }
+
+  .title {
+    font-size: 2.75rem;
+  }
+}

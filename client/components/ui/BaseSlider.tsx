@@ -26,11 +26,13 @@ export function BaseSlider({
   return (
     <div className="space-y-2">
       <div className="flex justify-between items-center text-xs">
-        <label className="text-slate-400 font-medium flex items-center gap-1">
+        <label className="text-muted-foreground font-medium flex items-center gap-1">
           {icon}
           {label}
         </label>
-        <span className="font-bold text-white text-sm">{displayValue}</span>
+        <span className="font-bold text-foreground text-sm">
+          {displayValue}
+        </span>
       </div>
       <input
         type="range"
@@ -39,7 +41,7 @@ export function BaseSlider({
         step={step}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-500 transition-all focus:outline-none focus:ring-1 focus:ring-emerald-500/50"
+        className="w-full h-1.5 bg-accent rounded-lg appearance-none cursor-pointer accent-primary transition-all focus:outline-none focus:ring-1 focus:ring-primary"
       />
     </div>
   );

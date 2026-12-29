@@ -33,30 +33,10 @@ export function useProviders() {
     }
   }, []);
 
-  const createProvider = async (payload: ProviderPayload) => {
-    const response = await api.post<Provider>("/providers", payload);
-    setProviders((prev) => [...prev, response.data]);
-  };
-
-  const updateProvider = async (id: string, payload: ProviderPayload) => {
-    const response = await api.patch<Provider>(`/providers/${id}`, payload);
-    setProviders((prev) =>
-      prev.map((item) => (item.id === id ? response.data : item)),
-    );
-  };
-
-  const deleteProvider = async (id: string) => {
-    await api.delete(`/providers/${id}`);
-    setProviders((prev) => prev.filter((item) => item.id !== id));
-  };
-
   return {
     providers,
     loading,
     error,
     fetchProviders,
-    createProvider,
-    updateProvider,
-    deleteProvider,
   };
 }

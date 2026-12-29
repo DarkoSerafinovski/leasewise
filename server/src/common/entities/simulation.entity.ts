@@ -5,16 +5,21 @@ import { SelfFundingProgram } from './self-funding-program.entity';
 import { SimulationResult } from './simulation-results.entity';
 import { User } from './user.entity';
 import {
-  Entity,
-  PrimaryGeneratedColumn,
   Column,
-  ManyToOne,
-  JoinColumn,
   CreateDateColumn,
+  Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
   OneToOne,
+  PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
 
+@Index('IDX_simulations_user_id', ['user_id'])
+@Index('IDX_simulations_asset_id', ['asset_id'])
+@Index('IDX_simulations_financial_product_id', ['financial_product_id'])
+@Index('IDX_simulations_portfolio_id', ['portfolio_id'])
 @Entity('simulations')
 export class Simulation {
   @PrimaryGeneratedColumn('uuid')

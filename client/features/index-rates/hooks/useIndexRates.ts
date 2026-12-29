@@ -39,32 +39,10 @@ export const useIndexRates = () => {
     }
   }, []);
 
-  const createRate = async (payload: IndexRatePayload) => {
-    const response = await api.post<IndexRate>("/index-rates", payload);
-    setRates((prev) => [...prev, response.data]);
-    return response.data;
-  };
-
-  const updateRate = async (id: string, payload: IndexRatePayload) => {
-    const response = await api.patch<IndexRate>(`/index-rates/${id}`, payload);
-    setRates((prev) =>
-      prev.map((rate) => (rate.id === id ? response.data : rate)),
-    );
-    return response.data;
-  };
-
-  const deleteRate = async (id: string) => {
-    await api.delete(`/index-rates/${id}`);
-    setRates((prev) => prev.filter((rate) => rate.id !== id));
-  };
-
   return {
     rates,
     loading,
     error,
     fetchRates,
-    createRate,
-    updateRate,
-    deleteRate,
   };
 };

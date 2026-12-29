@@ -21,6 +21,8 @@ import { FindAllPendingDocumentsController } from './features/findAllPendingDocu
 import { FindAllPendingDocumentsHandler } from './features/findAllPendingDocuments/find-all-pending-documents.handler';
 import { FindOneDocumentController } from './features/findOneDocument/find-one-document.controller';
 import { FindOneDocumentHandler } from './features/findOneDocument/find-one-document.handler';
+import { DownloadDocumentFileController } from './features/downloadDocumentFile/download-document-file.controller';
+import { DocumentStorageService } from './storage/document-storage.service';
 
 @Module({
   imports: [TypeOrmModule.forFeature([DocumentType, UserDocument])],
@@ -35,6 +37,7 @@ import { FindOneDocumentHandler } from './features/findOneDocument/find-one-docu
     FindMyDocumentsController,
     FindAllPendingDocumentsController,
     FindOneDocumentController,
+    DownloadDocumentFileController,
   ],
   providers: [
     CreateDocumentTypeHandler,
@@ -46,6 +49,7 @@ import { FindOneDocumentHandler } from './features/findOneDocument/find-one-docu
     FindUserDocumentsHandler,
     FindAllPendingDocumentsHandler,
     FindOneDocumentHandler,
+    DocumentStorageService,
   ],
   exports: [TypeOrmModule],
 })

@@ -15,12 +15,12 @@ export function TaxSection({
   isEditing = true,
 }: TaxSectionProps) {
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5 shadow-sm text-slate-900">
+    <div className="border-t-2 border-foreground pt-5 space-y-5">
       <div>
-        <h2 className="text-lg font-bold text-slate-900">
+        <h2 className="text-2xl font-extrabold tracking-tight">
           Poreska pravila i PDV
         </h2>
-        <p className="text-xs text-slate-600 mt-1">
+        <p className="mt-1 text-subtle">
           Definišite pravila odbitka PDV-a, poreskog bilansa i amortizacije.
         </p>
       </div>
@@ -40,7 +40,7 @@ export function TaxSection({
         />
 
         <Input
-          label="Priznavanje troškova (%)"
+          label="Priznat trošak kamate ili zakupa (%)"
           type="number"
           step="0.01"
           min="0"
@@ -61,9 +61,9 @@ export function TaxSection({
               onChange={(e) =>
                 onChange("depreciation_acceleration_allowed", e.target.checked)
               }
-              className="w-4 h-4 rounded bg-slate-950 border-slate-800 text-cyan-500 focus:ring-0 disabled:opacity-50"
+              className="h-5 w-5 accent-primary disabled:opacity-50"
             />
-            <span className="text-xs font-semibold text-slate-300">
+            <span className="font-semibold">
               Dozvoljena ubrzana amortizacija
             </span>
           </label>
@@ -78,11 +78,9 @@ export function TaxSection({
               onChange={(e) =>
                 onChange("is_off_balance_sheet", e.target.checked)
               }
-              className="w-4 h-4 rounded bg-slate-950 border-slate-800 text-cyan-500 focus:ring-0 disabled:opacity-50"
+              className="h-5 w-5 accent-primary disabled:opacity-50"
             />
-            <span className="text-xs font-semibold text-slate-300">
-              Vanbilansna evidencija (Off-balance sheet)
-            </span>
+            <span className="font-semibold">Vodi se van bilansa</span>
           </label>
         </div>
       </div>

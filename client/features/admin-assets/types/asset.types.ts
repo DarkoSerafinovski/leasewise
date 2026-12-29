@@ -1,3 +1,5 @@
+import type { CarBody } from "@/components/public/Car";
+
 export type AssetType = "property" | "vehicle" | "";
 export type FuelType = "" | "petrol" | "diesel" | "electric" | "hybrid";
 
@@ -18,6 +20,7 @@ export interface AssetFormData {
     model: string;
     production_year: number | "";
     fuel_type: FuelType;
+    body_type: CarBody | "";
   };
   assetFeatures: Array<{
     feature_id: number | "";
@@ -52,6 +55,7 @@ export interface VehicleData {
   model: string;
   production_year: number | "";
   fuel_type: FuelType;
+  body_type: CarBody | "";
 }
 
 export interface VehicleDetailsProps {

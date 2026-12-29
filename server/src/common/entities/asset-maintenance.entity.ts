@@ -1,6 +1,7 @@
 import {
   Column,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
@@ -8,6 +9,7 @@ import {
 import { MaintenanceType } from './maintenance-type.entity';
 import { Asset } from 'src/common/entities/asset.entity';
 
+@Index('IDX_asset_maintenance_asset_id', ['asset_id'])
 @Entity('asset_maintenance')
 export class AssetMaintenance {
   @PrimaryGeneratedColumn('uuid')

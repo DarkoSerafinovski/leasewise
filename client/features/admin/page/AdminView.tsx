@@ -1,86 +1,131 @@
 "use client";
 
-import React, { useEffect } from "react";
-import { useUsers } from "../../../features/admin/hooks/useUsers";
-import { usePendingDocuments } from "../../../features/admin/hooks/usePendingDocuments";
-import { useInvestmentStats } from "../../../features/admin/hooks/useInvestmentStats";
-import { MetricsGrid } from "../../../features/admin/components/MetricGrid";
-import { QuickActions } from "../../../features/admin/components/QuickActions";
+import Link from "next/link";
+import type { PendingDocument } from "@/features/documents/types/document";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { formatDate } from "@/lib/format";
+import { AdminPage, LoadingBlock } from "../components/admin-ui";
+import { useAdminOverview } from "../hooks/useAdminOverview";
+
+const SHOWN_DOCUMENTS = 4;
+
+const SHORTCUTS = [
+  {
+    href: "/admin/assets",
+    title: "Dodajte vozilo",
+    text: "Cena, oprema, održavanje i osiguranje.",
+  },
+  {
+    href: "/admin/financial-products/create",
+    title: "Dodajte ponudu",
+    text: "Kredit ili lizing jednog provajdera.",
+  },
+  {
+    href: "/admin/index-rates",
+    title: "Osvežite stope",
+    text: "EURIBOR i BELIBOR menjaju promenljive rate.",
+  },
+];
+
+const linkClass =
+  "font-bold underline decoration-2 underline-offset-4 hover:decoration-4";
+
+function waitingText(count: number) {
+  const last = count % 10;
+  const isTeen = count % 100 > 10 && count % 100 < 15;
+  if (last === 1 && !isTeen) return "dokument čeka proveru";
+  if (last > 1 && last < 5 && !isTeen) return "dokumenta čekaju proveru";
+  return "dokumenata čeka proveru";
+}
+
+/** Glavni posao administratora: dokumenti koji čekaju. */
+function WaitingDocuments({ documents }: { documents: PendingDocument[] }) {
+  if (documents.length === 0) {
+    return (
+      <section className="border-2 border-foreground bg-card p-6 sm:p-8">
+        <h2 className="text-3xl font-extrabold tracking-tight">
+          Nijedan dokument ne čeka proveru
+        </h2>
+      </section>
+    );
+  }
+  return (
+    <section className="grid gap-8 border-2 border-foreground bg-card p-6 sm:p-8 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-14">
+      <div className="flex flex-col items-start">
+        <h2 className="font-semibold">
+          <span className="block text-7xl leading-none font-extrabold tracking-tight">
+            {documents.length}
+          </span>
+          <span className="mt-2 block text-lg">
+            {waitingText(documents.length)}
+          </span>
+        </h2>
+        <Link
+          href="/admin/pending-documents"
+          className="mt-6 inline-flex h-12 items-center bg-primary px-6 font-bold text-primary-foreground hover:bg-primary-hover"
+        >
+          Pregledajte
+        </Link>
+      </div>
+      <ul className="border-t border-border">
+        {documents.slice(0, SHOWN_DOCUMENTS).map((document) => (
+          <li
+            key={document.id}
+            className="flex flex-wrap justify-between gap-x-6 border-b border-border py-3"
+          >
+            <span className="min-w-0">
+              <strong className="block">{document.type.name}</strong>
+              <span className="text-subtle [overflow-wrap:anywhere]">
+                {document.user.email}
+              </span>
+            </span>
+            <span className="text-subtle">
+              {formatDate(document.uploaded_at)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 export default function AdminDashboardView() {
-  const { totalUsers, fetchUsers, loading: usersLoading } = useUsers();
-  const {
-    pendingCount,
-    fetchPendingDocuments,
-    loading: docsLoading,
-  } = usePendingDocuments();
-  const {
-    investmentCount,
-    fetchInvestmentStats,
-    getPercentage,
-    loading: investmentLoading,
-  } = useInvestmentStats();
-
-  useEffect(() => {
-    fetchUsers(1, 1);
-  }, []);
-
-  useEffect(() => {
-    fetchInvestmentStats();
-  }, []);
-
-  useEffect(() => {
-    fetchPendingDocuments();
-  }, []);
-
-  const investmentPercentage = getPercentage(totalUsers);
-  const isLoading = usersLoading || docsLoading || investmentLoading;
+  const { users, pending, profiles } = useAdminOverview();
+  const total = users.data?.meta.total;
+  const error = users.error ?? pending.error ?? profiles.error;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <div className="p-10 max-w-7xl mx-auto space-y-10">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-200">
-          <div className="space-y-1.5">
-            <div className="flex items-center space-x-3">
-              <h1 className="text-3xl font-black tracking-tight text-slate-900">
-                Admin Dashboard
-              </h1>
-            </div>
-            <p className="text-sm text-slate-600 font-medium">
-              Dobrodošli nazad. Pregled ključnih metrika i aktivnosti na
-              platformi u realnom vremenu.
-            </p>
-          </div>
+    <AdminPage
+      title="Pregled"
+      error={
+        error && getApiErrorMessage(error, "Deo podataka nije moguće učitati.")
+      }
+    >
+      {pending.isPending && <LoadingBlock />}
+      {pending.data && <WaitingDocuments documents={pending.data} />}
 
-          <div className="flex items-center space-x-3">
-            <div className="px-3.5 py-2 rounded-2xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold shadow-xs flex items-center space-x-2">
-              <span className="h-2 w-2 mr-2 rounded-full bg-emerald-500 animate-ping"></span>
-              <span>Sistem operativan</span>
-            </div>
-          </div>
-        </div>
+      <p className="text-2xl leading-snug font-semibold text-balance">
+        {total !== undefined && profiles.data !== undefined && (
+          <>
+            Registrovanih naloga: {total}. Upitnik o riziku je popunilo{" "}
+            {profiles.data}.{" "}
+            <Link href="/admin/users" className={linkClass}>
+              Pogledajte korisnike
+            </Link>
+          </>
+        )}
+      </p>
 
-        {/* Grid sa metrikama */}
-        <MetricsGrid
-          totalUsers={totalUsers}
-          pendingCount={pendingCount}
-          investmentCount={investmentCount}
-          investmentPercentage={investmentPercentage}
-          loading={isLoading}
-        />
-
-        <QuickActions pendingCount={pendingCount} />
-
-        {/* Sekcija za buduće komponente (tabela aktivnosti, grafici, itd.) */}
-        <div className="rounded-3xl bg-white border border-slate-200 p-8 text-center text-slate-500 shadow-xs">
-          <p className="text-xs font-semibold tracking-wider uppercase text-slate-500">
-            Uskoro na ovoj sekciji
-          </p>
-          <p className="text-sm text-slate-600 mt-1">
-            Tabela nedavnih aktivnosti i analitički grafici
-          </p>
-        </div>
-      </div>
-    </div>
+      <ul className="grid border-t-2 border-foreground md:grid-cols-3 md:gap-x-8">
+        {SHORTCUTS.map(({ href, title, text }) => (
+          <li key={href} className="border-b border-border py-5 md:border-b-0">
+            <Link href={href} className={`text-xl ${linkClass}`}>
+              {title}
+            </Link>
+            <p className="mt-1 text-subtle">{text}</p>
+          </li>
+        ))}
+      </ul>
+    </AdminPage>
   );
 }

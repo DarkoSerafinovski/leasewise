@@ -5,7 +5,6 @@ import {
   IsNumber,
   IsEnum,
   IsDate,
-  Length,
   Min,
   ValidateIf,
 } from 'class-validator';
@@ -19,10 +18,6 @@ export class CreateIndividualProfileDto {
   @IsString()
   @IsNotEmpty({ message: 'Prezime je obavezno' })
   last_name!: string;
-
-  @IsString()
-  @Length(13, 13, { message: 'JMBG mora imati tačno 13 cifara' })
-  jmbg!: string;
 
   @IsEnum(['employed', 'self_employed', 'unemployed'], {
     message:

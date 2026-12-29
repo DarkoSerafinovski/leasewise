@@ -1,0 +1,84 @@
+.picker {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.option {
+  --car: #1d3fbf;
+  --car-shade: #142c8a;
+  --car-light: #5f7ff0;
+  --car-shadow: transparent;
+
+  position: relative;
+  display: grid;
+  gap: 0.25rem;
+  justify-items: center;
+  padding: 0.5rem 0.375rem;
+  border: 2px solid var(--border);
+  background: var(--card);
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color 150ms,
+    border-color 150ms;
+}
+
+:global(.dark) .option {
+  --car: #dfe4fb;
+  --car-shade: #a5b0dd;
+  --car-light: #ffffff;
+}
+
+.option svg {
+  max-width: 6.5rem;
+}
+
+.option:hover {
+  border-color: var(--primary);
+}
+
+.option:has(:checked) {
+  --car: #ffd21f;
+  --car-shade: #d99e00;
+  --car-light: #ffec9c;
+
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/* Noću je izabrana podloga žuta, pa je auto plav. */
+:global(.dark) .option:has(:checked) {
+  --car: #1d3fbf;
+  --car-shade: #142c8a;
+  --car-light: #5f7ff0;
+}
+
+.option:has(:focus-visible) {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Osam karoserija: uvek puni redovi. */
+@container (min-width: 30rem) {
+  .options {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 56rem) {
+  .options {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+
+  .option {
+    font-size: 0.9375rem;
+  }
+}

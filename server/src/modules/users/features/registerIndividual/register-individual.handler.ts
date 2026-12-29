@@ -1,12 +1,16 @@
-import { Injectable } from '@nestjs/common';
+import { describeError } from 'src/common/logging/describe-error';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
-import * as bcrypt from 'bcrypt';
 import { CreateIndividualProfileDto } from './register-individual.dto';
 import { CreateUserDto } from '../../dto/create-user.dto';
+import { NewGoogleUser, toUserRow } from '../../new-user';
 import { IndividualProfile } from 'src/common/entities/individual-profile.entity';
 import { User } from 'src/common/entities/user.entity';
 import { DomainConflictException } from 'src/common/exceptions/domain-conflict.exception';
+
+import { AccountTokenPurpose } from 'src/common/entities/account-token.entity';
+import { AccountLinksService } from 'src/modules/account-links/account-links.service';
 
 @Injectable()
 export class RegisterIndividualHandler {
@@ -16,10 +20,11 @@ export class RegisterIndividualHandler {
     @InjectRepository(IndividualProfile)
     private readonly individualRepo: Repository<IndividualProfile>,
     private readonly dataSource: DataSource,
+    private readonly accountLinks: AccountLinksService,
   ) {}
 
   async execute(
-    userData: CreateUserDto,
+    userData: CreateUserDto | NewGoogleUser,
     profileData: CreateIndividualProfileDto,
   ) {
     const queryRunner = this.dataSource.createQueryRunner();
@@ -27,13 +32,7 @@ export class RegisterIndividualHandler {
     await queryRunner.startTransaction();
 
     try {
-      const salt = await bcrypt.genSalt();
-      const hashedPassword = await bcrypt.hash(userData.password_hash, salt);
-
-      const user = this.userRepo.create({
-        ...userData,
-        password_hash: hashedPassword,
-      });
+      const user = this.userRepo.create(await toUserRow(userData));
       const savedUser = await queryRunner.manager.save<User>(user);
 
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -51,6 +50,12 @@ export class RegisterIndividualHandler {
       await queryRunner.manager.save(profile);
 
       await queryRunner.commitTransaction();
+      if (!savedUser.email_confirmed_at) {
+        this.accountLinks.sendInBackground(
+          AccountTokenPurpose.EMAIL_CONFIRMATION,
+          savedUser,
+        );
+      }
       return {
         ...userWithoutPassword,
         profile,
@@ -69,16 +74,14 @@ export class RegisterIndividualHandler {
             'Korisnik sa unetim email-om već postoji.',
           );
         }
-        if (detail.includes('jmbg')) {
-          throw new DomainConflictException(
-            'Korisnik sa unetim JMBG-om već postoji.',
-          );
-        }
 
         throw new DomainConflictException('Podatak već postoji u sistemu.');
       }
 
-      console.error('DETALJI GREŠKE:', err);
+      Logger.error(
+        `Registracija fizičkog lica nije uspela: ${describeError(err)}`,
+        'RegisterIndividualHandler',
+      );
       throw err;
     } finally {
       await queryRunner.release();

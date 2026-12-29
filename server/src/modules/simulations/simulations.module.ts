@@ -22,6 +22,14 @@ import { GetSimulationDetailsController } from './features/getSimulationDetails/
 import { GetSimulationDetailsHandler } from './features/getSimulationDetails/get-simulation-details.handler';
 import { ExportSimulationPdfController } from './features/exportSimulationPdf/export-simulation-pdf.controller';
 import { ExportSimulationPdfHandler } from './features/exportSimulationPdf/export-simulation-pdf.handler';
+import { PdfModule } from 'src/common/pdf/pdf.module';
+import { UserContextModule } from 'src/common/user-context/user-context.module';
+import { BuildSimulationInsightsHandler } from './features/simulationInsights/build-simulation-insights.handler';
+import { RunRiskAnalysisHandler } from './features/riskAnalysis/run-risk-analysis.handler';
+import { CompareWaysController } from './features/compareWays/compare-ways.controller';
+import { CompareWaysHandler } from './features/compareWays/compare-ways.handler';
+import { BuildRecommendationsController } from './features/recommendations/build-recommendations.controller';
+import { BuildRecommendationsHandler } from './features/recommendations/build-recommendations.handler';
 
 @Module({
   imports: [
@@ -37,10 +45,14 @@ import { ExportSimulationPdfHandler } from './features/exportSimulationPdf/expor
     MarketModule,
     InvestmentsModule,
     MaintenancesModule,
+    PdfModule,
+    UserContextModule,
   ],
   controllers: [
     CalculateFinancedController,
     CalculateSelfFundingController,
+    CompareWaysController,
+    BuildRecommendationsController,
     SaveSimulationController,
     GetUserSimulationsController,
     GetSimulationDetailsController,
@@ -49,10 +61,14 @@ import { ExportSimulationPdfHandler } from './features/exportSimulationPdf/expor
   providers: [
     CalculateFinancedHandler,
     CalculateSelfFundingHandler,
+    CompareWaysHandler,
+    BuildRecommendationsHandler,
     SaveSimulationHandler,
     GetUserSimulationsHandler,
     GetSimulationDetailsHandler,
     ExportSimulationPdfHandler,
+    BuildSimulationInsightsHandler,
+    RunRiskAnalysisHandler,
   ],
   exports: [TypeOrmModule, GetSimulationDetailsHandler],
 })

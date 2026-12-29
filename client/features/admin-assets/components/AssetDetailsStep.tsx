@@ -1,7 +1,7 @@
 import React, { useEffect } from "react";
-import { Building2, DollarSign } from "lucide-react";
+import { Building2, Euro } from "lucide-react";
 import { useMarketDepreciation } from "../../market-depreciation/hooks/useMarket";
-import { AssetDetailsStepProps, AssetType } from "../types/asset.types";
+import { AssetDetailsStepProps } from "../types/asset.types";
 import { Input } from "@/components/ui/Input"; // Prilagodi putanju do tvoje Input komponente
 import { Select } from "@/components/ui/Select"; // Prilagodi putanju do tvoje Select komponente
 
@@ -26,17 +26,8 @@ export const AssetDetailsStep: React.FC<AssetDetailsStepProps> = ({
     }
   }, [asset_type]);
 
-  const assetTypeOptions = [
-    { value: "", label: "Izaberi tip imovine...", disabled: true },
-    { value: "vehicle", label: "Vozilo" },
-    { value: "property", label: "Nekretnina" },
-  ];
-
-  const currencyOptions = [
-    { value: "EUR", label: "EUR (€)" },
-    { value: "USD", label: "USD ($)" },
-    { value: "RSD", label: "RSD (RSD)" },
-  ];
+  // Obračuni ne preračunavaju valute, pa su svi iznosi u evrima.
+  const currencyOptions = [{ value: "EUR", label: "EUR (€)" }];
 
   const categoryOptions = [
     {
@@ -53,22 +44,15 @@ export const AssetDetailsStep: React.FC<AssetDetailsStepProps> = ({
   ];
 
   return (
-    <div className="space-y-6 text-slate-900">
-      <div className="border-b border-slate-200 pb-2">
-        <h2 className="text-lg font-bold text-slate-900">
-          1. Osnovne informacije
+    <div className="space-y-6 text-foreground">
+      <div>
+        <h2 className="text-2xl font-extrabold tracking-tight">
+          Osnovne informacije
         </h2>
-        <p className="text-xs text-slate-600 mt-1">
-          Unesite osnovne podatke o imovini i izaberite odgovarajuću kategoriju.
+        <p className="mt-1 text-subtle">
+          Unesite osnovne podatke o vozilu i izaberite odgovarajuću kategoriju.
         </p>
       </div>
-
-      <Select
-        label="Tip imovine *"
-        options={assetTypeOptions}
-        value={asset_type}
-        onChange={(e) => onChange("asset_type", e.target.value as AssetType)}
-      />
 
       {asset_type === "property" && (
         <Input
@@ -94,7 +78,7 @@ export const AssetDetailsStep: React.FC<AssetDetailsStepProps> = ({
                 e.target.value === "" ? "" : Number(e.target.value),
               )
             }
-            icon={DollarSign}
+            icon={Euro}
           />
         </div>
 

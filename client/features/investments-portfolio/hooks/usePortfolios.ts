@@ -1,153 +1,130 @@
-import { useState } from "react";
+import {
+  queryOptions,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   CreateInvestmentPortfolioDto,
   InvestmentPortfolioResponse,
+  PortfolioCompositionDto,
 } from "../types/Portfolios";
 import { api } from "@/lib/api";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { queryKeys } from "@/lib/query-keys";
 
-interface ReturnProjectionBreakdown {
-  [key: string]: any; // Prilagodi tačnom interfejsu za breakdown ako ga imaš
+interface PortfolioPreview {
+  expectedAnnualReturnPct: number;
+  annualVolatilityPct: number;
+  /** Rizik na skali 0-1, uporediv sa nivoom rizika korisnika. */
+  riskScore: number | null;
 }
 
-interface ReturnProjectionResult {
-  expectedAnnualReturn: number;
-  breakdown: ReturnProjectionBreakdown;
-}
-
-export function usePortfolios() {
-  const [portfolios, setPortfolios] = useState<InvestmentPortfolioResponse[]>(
-    [],
-  );
-  const [loading, setLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
-  const [data, setData] = useState<ReturnProjectionResult | null>(null);
-
-  const fetchPortfolios = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const response =
+/** Portfoliji ulogovanog korisnika (`GET /portfolios/my`). */
+export function useMyPortfolios() {
+  return useQuery({
+    queryKey: queryKeys.portfolios.my,
+    queryFn: async () => {
+      const { data } =
         await api.get<InvestmentPortfolioResponse[]>("/portfolios/my");
-      setPortfolios(response.data);
-    } catch (err: unknown) {
-      if (err instanceof Error) {
-        setError(err.message);
-      } else {
-        setError("Došlo je do neočekivane greške.");
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
+      return data;
+    },
+  });
+}
 
-  const createPortfolio = async (dto: CreateInvestmentPortfolioDto) => {
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await api.post<InvestmentPortfolioResponse>(
-        "/portfolios",
-        dto,
-      );
-      setPortfolios((prev) => [...prev, response.data]);
-      return response.data;
-    } catch (err: unknown) {
-      if (err instanceof Error) {
-        throw err;
-      }
-      throw new Error("Greška pri kreiranju portfolija.");
-    } finally {
-      setLoading(false);
-    }
-  };
+/**
+ * Očekivani prinos i rizik (volatilnost sa korelacijama) za dati sastav.
+ * Računa se tek kada su svi instrumenti izabrani i zbir udela je 100%.
+ */
+function portfolioPreviewOptions(compositions: PortfolioCompositionDto[]) {
+  const items = compositions.map((c) => ({
+    instrument_id: c.instrument_id,
+    allocation_pct: Number(c.allocation_pct),
+  }));
+  const total = items.reduce((sum, c) => sum + c.allocation_pct, 0);
+  const isComplete =
+    items.length > 0 &&
+    items.every((c) => c.instrument_id && c.allocation_pct > 0) &&
+    Math.abs(total - 100) < 0.01;
 
-  const updatePortfolio = async (
-    id: string,
-    dto: Partial<CreateInvestmentPortfolioDto>,
-  ) => {
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await api.patch<InvestmentPortfolioResponse>(
-        `/portfolios/${id}`,
-        dto,
-      );
-      setPortfolios((prev) =>
-        prev.map((p) => (p.id === id ? response.data : p)),
-      );
-      return response.data;
-    } catch (err: unknown) {
-      if (err instanceof Error) {
-        throw err;
-      }
-      throw new Error("Greška pri ažuriranju portfolija.");
-    } finally {
-      setLoading(false);
-    }
-  };
+  return queryOptions({
+    queryKey: queryKeys.portfolios.preview(JSON.stringify(items)),
+    enabled: isComplete,
+    queryFn: async () =>
+      (
+        await api.post<PortfolioPreview>("/investments/portfolio-preview", {
+          compositions: items,
+        })
+      ).data,
+  });
+}
 
-  const activatePortfolio = async (id: string) => {
-    try {
-      setError(null);
-      const response = await api.patch<InvestmentPortfolioResponse>(
-        `/portfolios/${id}/activate`,
-      );
-      setPortfolios((prev) =>
-        prev.map((p) => (p.id === id ? response.data : p)),
-      );
-      return response.data;
-    } catch (err: unknown) {
-      if (err instanceof Error) {
-        throw err;
-      }
-      throw new Error("Greška pri aktivaciji portfolija.");
-    }
-  };
+export function usePortfolioPreview(compositions: PortfolioCompositionDto[]) {
+  return useQuery(portfolioPreviewOptions(compositions));
+}
 
-  const fetchReturnProjection = async (portfolioId: string) => {
-    if (!portfolioId) return;
+/** Isti obračun za više sastava odjednom, npr. za gotove predloge. */
+export function usePortfolioPreviews(
+  compositions: PortfolioCompositionDto[][],
+) {
+  return useQueries({ queries: compositions.map(portfolioPreviewOptions) });
+}
 
-    setLoading(true);
-    setError(null);
+/**
+ * Lista portfolija + mutacije. Posle svake izmene lista se
+ * osvežava sa servera, pa i aktivacija jednog portfolija ispravno
+ * prikazuje deaktivaciju ostalih.
+ */
+export function usePortfolios() {
+  const queryClient = useQueryClient();
+  const portfoliosQuery = useMyPortfolios();
 
-    try {
-      const response = await api.get(
-        `/investments/${portfolioId}/return-projection`,
-      );
+  const invalidate = () =>
+    queryClient.invalidateQueries({ queryKey: queryKeys.portfolios.my });
 
-      console.log("ODGOVOR:", response.data.data.expectedAnnualReturn);
-      const result = response.data.data || response;
+  const create = useMutation({
+    mutationFn: async (dto: CreateInvestmentPortfolioDto) =>
+      (await api.post<InvestmentPortfolioResponse>("/portfolios", dto)).data,
+    onSuccess: invalidate,
+  });
 
-      const expectedAnnualReturn = Number(result.expectedAnnualReturn || 0);
-      const breakdown = result.breakdown || {};
+  const update = useMutation({
+    mutationFn: async ({
+      id,
+      dto,
+    }: {
+      id: string;
+      dto: Partial<CreateInvestmentPortfolioDto>;
+    }) =>
+      (await api.patch<InvestmentPortfolioResponse>(`/portfolios/${id}`, dto))
+        .data,
+    onSuccess: invalidate,
+  });
 
-      const formattedData: ReturnProjectionResult = {
-        expectedAnnualReturn: Math.round(expectedAnnualReturn * 100) / 100,
-        breakdown,
-      };
-
-      setData(formattedData);
-      return formattedData;
-    } catch (err: any) {
-      const errorMessage =
-        err.response?.data?.message ||
-        err.message ||
-        "Došlo je do neočekivane greške.";
-      setError(errorMessage);
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const activate = useMutation({
+    mutationFn: async (id: string) =>
+      (
+        await api.patch<InvestmentPortfolioResponse>(
+          `/portfolios/${id}/activate`,
+        )
+      ).data,
+    onSuccess: invalidate,
+  });
 
   return {
-    portfolios,
-    loading,
-    error,
-    data,
-    fetchPortfolios,
-    createPortfolio,
-    updatePortfolio,
-    activatePortfolio,
-    fetchReturnProjection,
+    portfolios: portfoliosQuery.data ?? [],
+    loading: portfoliosQuery.isPending,
+    error: portfoliosQuery.error
+      ? getApiErrorMessage(
+          portfoliosQuery.error,
+          "Greška pri učitavanju portfolija.",
+        )
+      : null,
+    createPortfolio: (dto: CreateInvestmentPortfolioDto) =>
+      create.mutateAsync(dto),
+    updatePortfolio: (id: string, dto: Partial<CreateInvestmentPortfolioDto>) =>
+      update.mutateAsync({ id, dto }),
+    activatePortfolio: (id: string) => activate.mutateAsync(id),
   };
 }

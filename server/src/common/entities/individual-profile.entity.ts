@@ -16,9 +16,6 @@ export class IndividualProfile {
   @Column()
   last_name!: string;
 
-  @Column({ unique: true })
-  jmbg!: string;
-
   @Column({
     type: 'enum',
     enum: ['employed', 'self_employed', 'unemployed'],
@@ -36,4 +33,12 @@ export class IndividualProfile {
 
   @Column({ type: 'decimal', precision: 15, scale: 2, default: 0 })
   external_monthly_debt!: number;
+
+  /** Novac koji korisnik ima; `null` kada nije unet. */
+  @Column({ type: 'decimal', precision: 15, scale: 2, nullable: true })
+  savings!: number | null;
+
+  /** Zbir odobrenih limita na karticama i dozvoljenog minusa. */
+  @Column({ type: 'decimal', precision: 15, scale: 2, default: 0 })
+  credit_limits!: number;
 }

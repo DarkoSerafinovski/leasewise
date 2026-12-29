@@ -1,91 +1,76 @@
 "use client";
 
-import React, { useEffect } from "react";
-
-import { useAssets } from "../hooks/useAssets";
-import { AssetList } from "../components/AssetList";
-import { AssetFilterBar } from "../components/AssetFilterBar";
+import { useState } from "react";
 import { Pagination } from "@/components/ui/Pagination";
-import { AssetType } from "../types/assets";
-import { useRouter } from "next/navigation";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { EMPTY_FILTERS, hasActiveFilters } from "../catalog-filters";
+import { AssetList } from "../components/AssetList";
+import { CatalogFilterBar } from "../components/CatalogFilterBar";
+import { useVehicleCatalog } from "../hooks/useVehicles";
+
+const formatCount = (count: number) =>
+  `${count} ${count % 10 === 1 && count % 100 !== 11 ? "vozilo" : "vozila"}`;
 
 export default function AssetsCatalogView() {
-  const {
-    assets,
-    meta,
-    loading,
-    error,
-    filters,
-    fetchAssets,
-    updateFilters,
-    resetFilters,
-  } = useAssets();
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [page, setPage] = useState(1);
+  const { data, error, isPending } = useVehicleCatalog(filters, page);
 
-  useEffect(() => {
-    fetchAssets();
-  }, []);
-
-  const router = useRouter();
-
-  const handlePageChange = (newPage: number) => {
-    if (newPage >= 1 && newPage <= meta.lastPage) {
-      updateFilters({ page: newPage });
-    }
+  const changeFilters = (next: typeof filters) => {
+    setFilters(next);
+    setPage(1);
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 p-6 lg:p-10">
-      <div className="max-w-7xl mx-auto space-y-8">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-6">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-              Katalog imovine
-            </h1>
-            <p className="text-sm text-slate-600 mt-1">
-              Globalna baza objekata (nekretnine i vozila) za finansijske
-              simulacije arbitraže.
-            </p>
-          </div>
-        </div>
-        {/* Filter bar komponenta */}
-
-        <AssetFilterBar
-          filters={filters}
-          onFilterChange={(key, value) => {
-            updateFilters({ [key]: value });
-
-            const nextFilters = {
-              ...filters,
-              [key]: value,
-              page: key !== "page" ? 1 : filters.page,
-            };
-            fetchAssets(nextFilters);
-          }}
-          onReset={(category: AssetType | undefined) => {
-            resetFilters(category);
-            fetchAssets({
-              page: 1,
-              per_page: 9,
-              sortBy: "base_price",
-              sortOrder: "DESC",
-              type: category,
-            });
-          }}
-        />
-        <AssetList
-          assets={assets}
-          loading={loading}
-          error={error}
-          onSelectAsset={(id) => {
-            router.push(`/assets/${id}`);
-          }}
-        />
-        <Pagination
-          currentPage={meta.page}
-          totalPages={meta.lastPage}
-          onPageChange={handlePageChange}
-        />
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-4xl leading-none font-extrabold tracking-tight sm:text-5xl">
+          Katalog vozila
+        </h1>
+        <p className="mt-3 text-lg text-subtle">
+          Izaberite vozilo, pa pokrenite simulaciju finansiranja.
+        </p>
       </div>
+
+      <CatalogFilterBar filters={filters} onChange={changeFilters} />
+
+      <div className="flex min-h-11 items-center justify-between gap-4 border-t-2 border-foreground pt-3">
+        <p className="text-xl font-extrabold" aria-live="polite">
+          {data && !error && formatCount(data.meta.total)}
+        </p>
+        {hasActiveFilters(filters) && (
+          <button
+            type="button"
+            onClick={() =>
+              changeFilters({ ...EMPTY_FILTERS, sort: filters.sort })
+            }
+            className="min-h-11 cursor-pointer font-semibold underline underline-offset-4"
+          >
+            Poništi filtere
+          </button>
+        )}
+      </div>
+
+      {error ? (
+        <p className="border-2 border-danger p-5 font-semibold text-danger">
+          {getApiErrorMessage(error, "Vozila trenutno nisu dostupna.")}
+        </p>
+      ) : data?.data.length === 0 ? (
+        <p className="border-2 border-border p-8 text-lg">
+          Nijedno vozilo ne odgovara izboru. Uklonite neki od filtera.
+        </p>
+      ) : (
+        <>
+          <AssetList assets={data?.data ?? []} isLoading={isPending} />
+          {data && (
+            <Pagination
+              currentPage={page}
+              totalPages={data.meta.lastPage}
+              onPageChange={setPage}
+            />
+          )}
+        </>
+      )}
     </div>
   );
 }

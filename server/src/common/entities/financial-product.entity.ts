@@ -1,20 +1,20 @@
 // src/modules/financial-products/entities/financial-product.entity.ts
 import {
-  Entity,
-  PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
-  UpdateDateColumn,
-  OneToOne,
-  OneToMany,
-  ManyToOne,
+  Entity,
+  Index,
   JoinColumn,
+  ManyToOne,
+  OneToMany,
+  OneToOne,
+  PrimaryGeneratedColumn,
+  UpdateDateColumn,
 } from 'typeorm';
 import { ProductCondition } from './product-condition.entity';
 import { TaxShieldRule } from './tax-shield-rule.entity';
 import { ProductEligibility } from './product-eligibility.entity';
 import { Provider } from './provider.entity';
-import { CreditSnapshot } from 'src/common/entities/credit-snapshot.entity';
 
 export enum ProductType {
   CASH_LOAN = 'CASH_LOAN',
@@ -23,6 +23,8 @@ export enum ProductType {
   MORTGAGE = 'MORTGAGE',
 }
 
+@Index('IDX_financial_products_is_active', ['is_active'])
+@Index('IDX_financial_products_provider_id', ['provider_id'])
 @Entity('financial_products')
 export class FinancialProduct {
   @PrimaryGeneratedColumn('uuid')
@@ -71,7 +73,4 @@ export class FinancialProduct {
 
   @OneToMany(() => ProductEligibility, (eligibility) => eligibility.product)
   eligibility_rules!: ProductEligibility[];
-
-  @OneToMany(() => CreditSnapshot, (cs) => cs.product)
-  creditScores!: CreditSnapshot[];
 }

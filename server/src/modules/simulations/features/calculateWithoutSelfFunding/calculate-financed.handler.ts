@@ -7,7 +7,19 @@ import { FinancialProduct } from '../../../../common/entities/financial-product.
 import { CalculateAmortizationHandler } from 'src/modules/financial-products/features/getFullAnalysis/calculate-amortization.handler';
 import { CalculatePortfolioReturnHandler } from 'src/modules/investments/features/calculatePortfolioReturn/calculate-portfolio-return.handler';
 import { EntityNotFoundException } from 'src/common/exceptions/entity-not-found.exception';
+import { BuildSimulationInsightsHandler } from '../simulationInsights/build-simulation-insights.handler';
+import { projectAssetResidualValue } from 'src/common/finance/tco';
 import { BusinessValidationException } from 'src/common/exceptions/business-validation.exception';
+import { assertValidTenure } from 'src/common/finance/loan-math';
+import {
+  InvestmentAccount,
+  netFutureValueOfMonthlySeries,
+  resolveInvestmentCostRates,
+  type InvestmentTimelinePoint,
+} from 'src/common/finance/investment-account';
+import { buildWealthTimeline } from 'src/common/finance/wealth-timeline';
+import { isRental } from 'src/common/finance/product-installment';
+import { buildInvestmentCosts, roundTimeline } from '../investment-summary';
 
 export interface FinancedSimulationInput {
   assetId: string;
@@ -15,6 +27,8 @@ export interface FinancedSimulationInput {
   portfolioId: string;
   downPaymentPercentage: number;
   loanTermMonths: number;
+  /** Provizija na kupovinu i prodaju ulaganja, u procentima. */
+  transactionFeePct?: number;
 }
 
 @Injectable()
@@ -27,20 +41,28 @@ export class CalculateFinancedHandler {
     @InjectRepository(FinancialProduct)
     private readonly financialProductRepo: Repository<FinancialProduct>,
     private readonly calculatePortfolioReturnHandler: CalculatePortfolioReturnHandler,
+    private readonly buildInsights: BuildSimulationInsightsHandler,
   ) {}
 
-  async execute(input: FinancedSimulationInput) {
+  /**
+   * @param userId Korisnik za personalizaciju (DTI, profil, poreski štit). Bez njega
+   * `suitability` ima status `unknown`, a `taxShield` je null (ranije ponašanje).
+   */
+  async execute(input: FinancedSimulationInput, userId?: string) {
     const financialProduct = await this.financialProductRepo.findOne({
       where: { id: input.financialProductId },
-      relations: ['conditions'],
+      relations: ['conditions', 'tax_rules'],
     });
 
     if (!financialProduct) {
       throw new EntityNotFoundException('Finansijski proizvod');
     }
 
-    const minDownPaymentPct =
-      financialProduct.conditions?.min_down_payment_pct ?? 0;
+    assertValidTenure(input.loanTermMonths);
+
+    const minDownPaymentPct = Number(
+      financialProduct.conditions?.min_down_payment_pct ?? 0,
+    );
 
     if (input.downPaymentPercentage < minDownPaymentPct) {
       throw new BusinessValidationException(
@@ -60,6 +82,10 @@ export class CalculateFinancedHandler {
         assetPrice,
         downPayment,
         loanTermMonths,
+        // Potrebna samo za operativni lizing, gde se vozilo vraća.
+        residualValue:
+          projectAssetResidualValue(asset, assetPrice, loanTermMonths) ??
+          undefined,
       },
     );
 
@@ -76,18 +102,40 @@ export class CalculateFinancedHandler {
 
     const annualReturnRate = portfolioReturnData.expectedAnnualReturn / 100;
 
-    // Proračun prinosa na portfolio (principal je finansirani iznos, tj. cena - učešće)
+    // Obračun prema kupovini za keš (poređenje krajnjeg bogatstva na kraju roka):
+    // - Finansirano: finansirani iznos (cena - učešće) ostaje uložen i raste
+    //   po stopi portfolija, a rate se plaćaju iz džepa.
+    // - Keš: finansirani iznos se odmah daje prodavcu, ali bi se novac koji
+    //   bi išao na rate svakog meseca ulagao po istoj stopi.
+    // Neto korist = FV(uloženog iznosa) - FV(niza rata). Raniji obračun
+    // (profit portfolija - kamata) je zanemarivao izgubljeni prinos na rate,
+    // pa je korist bila naduvana. Ta vrednost ostaje u `grossBenefit`.
+    // Oba ulaganja plaćaju porez na zaradu i proviziju i prodaju se na kraju roka.
+    // Kod operativnog lizinga se vozilo vraća, pa kupac za keš na kraju ima i
+    // vrednost vozila: ona se oduzima od koristi (`returnedValue`).
     const financedPrincipal = amortizationResult.principal;
-    let portfolioValue = financedPrincipal;
     const monthlyReturnRate = annualReturnRate / 12;
 
-    for (let i = 0; i < loanTermMonths; i++) {
-      portfolioValue += portfolioValue * monthlyReturnRate;
-    }
-
     // Pomoćni proračuni
-    const totalInstallmentsPaid =
-      amortizationResult.monthlyPayment * loanTermMonths;
+    const monthlyPayment = amortizationResult.monthlyPayment;
+    const costs = resolveInvestmentCostRates(input.transactionFeePct);
+    const investment = new InvestmentAccount(financedPrincipal, costs);
+    const timeline: InvestmentTimelinePoint[] = [];
+    for (let month = 0; month <= loanTermMonths; month++) {
+      if (month > 0) investment.grow(monthlyReturnRate);
+      timeline.push({
+        month,
+        portfolioValue: investment.value,
+        saleValue: investment.saleValue,
+        cashReserve: 0,
+        installmentsPaid: monthlyPayment * month,
+        outOfPocket: monthlyPayment * month,
+        taxAndFees: investment.feesPaid,
+      });
+    }
+    const portfolioValue = investment.liquidate();
+
+    const totalInstallmentsPaid = monthlyPayment * loanTermMonths;
     const totalPaidToBank = downPayment + totalInstallmentsPaid;
     const totalInterest = amortizationResult.totalInterest;
 
@@ -95,10 +143,41 @@ export class CalculateFinancedHandler {
     const totalFromInvestments = 0;
 
     const portfolioProfit = portfolioValue - financedPrincipal;
-    const netBenefit = portfolioProfit - totalInterest;
+    const installmentsFutureValue = netFutureValueOfMonthlySeries(
+      monthlyPayment,
+      monthlyReturnRate,
+      loanTermMonths,
+      costs,
+    );
+    const installmentsOpportunityCost =
+      installmentsFutureValue - totalInstallmentsPaid;
+    const grossBenefit = portfolioProfit - totalInterest;
+    const netBenefit =
+      portfolioValue -
+      installmentsFutureValue -
+      amortizationResult.returnedValue;
 
     const round = (num: number) => Math.round(num * 100) / 100;
     const roundedNetBenefit = round(netBenefit);
+
+    // Korak 2A: TCO/rezidualna vrednost, poreski štit i podobnost (nova polja).
+    const insights = await this.buildInsights.execute({
+      simulationType: 'financed',
+      userId,
+      asset,
+      product: financialProduct,
+      loanTermMonths,
+      principal: financedPrincipal,
+      base: {
+        assetPrice,
+        monthlyPayment: round(monthlyPayment),
+        totalPaidToBank: round(totalPaidToBank),
+        netBenefit: roundedNetBenefit,
+        totalInterest,
+        annualRatePct: amortizationResult.annualRate,
+      },
+      portfolioAllocations: portfolioReturnData.breakdown,
+    });
 
     return {
       assetPrice: round(assetPrice),
@@ -112,12 +191,36 @@ export class CalculateFinancedHandler {
       initialPortfolioValue: round(financedPrincipal),
       finalPortfolioValue: round(portfolioValue),
       portfolioProfit: round(portfolioProfit),
+      installmentsOpportunityCost: round(installmentsOpportunityCost),
+      grossBenefit: round(grossBenefit),
       netBenefit: roundedNetBenefit,
       message:
         roundedNetBenefit > 0
           ? `Finansirani scenario je isplativiji za ${roundedNetBenefit} € u odnosu na kupovinu za keš.`
           : `Kupovina za keš je povoljnija u ovom scenariju za ${Math.abs(roundedNetBenefit)} €.`,
       selfFunding: undefined,
+      investmentCosts: buildInvestmentCosts(costs, {
+        grossProfit: investment.earnings,
+        tax: investment.taxPaid,
+        fees: investment.feesPaid,
+      }),
+      investmentTimeline: roundTimeline(
+        buildWealthTimeline({
+          timeline,
+          vehicleValueAt: (month) =>
+            projectAssetResidualValue(asset, assetPrice, month),
+          principal: financedPrincipal,
+          annualRatePct: amortizationResult.annualRate,
+          monthlyPayment,
+          processingFee: insights.tco.processingFee,
+          isRental: isRental(financialProduct.product_type),
+          monthlyReturnRate,
+          costs,
+        }),
+      ),
+      tco: insights.tco,
+      taxShield: insights.taxShield,
+      suitability: insights.suitability,
     };
   }
 }
