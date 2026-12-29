@@ -60,10 +60,13 @@ export function fromCalculation(result: SimulationResultData): ReportData {
     selfFunding: result.selfFunding ?? null,
     investmentCosts: result.investmentCosts,
     investmentTimeline: result.investmentTimeline,
+    vehicleDebt: result.vehicleDebt,
+    earlyRepayment: result.earlyRepayment,
     tco: result.tco,
     taxShield: result.taxShield,
     suitability: result.suitability,
     riskAnalysis: result.riskAnalysis,
+    businessCase: result.businessCase,
   };
 }
 
@@ -98,10 +101,13 @@ export function fromSavedSimulation(
       : null,
     investmentCosts: result.investmentCosts,
     investmentTimeline: result.investmentTimeline,
+    vehicleDebt: result.vehicleDebt,
+    earlyRepayment: result.earlyRepayment,
     tco: result.tco,
     taxShield: result.taxShield,
     suitability: result.suitability,
     riskAnalysis: result.riskAnalysis,
+    businessCase: result.businessCase,
   };
 }
 

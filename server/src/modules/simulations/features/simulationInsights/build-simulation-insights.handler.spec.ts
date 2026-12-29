@@ -119,6 +119,32 @@ describe('BuildSimulationInsightsHandler: spremnost za zahtev', () => {
   });
 });
 
+describe('BuildSimulationInsightsHandler: račun za firme', () => {
+  const businessInputs = { businessReturnPct: 12, vehicleMonthlyIncome: 1_000 };
+
+  it('firma dobija obračun sa unetim podacima, a fizičko lice ne', async () => {
+    const business = handlerWith(context({ role: UserRole.BUSINESS })).handler;
+    const { businessCase } = await business.execute(input({ businessInputs }));
+    expect(businessCase?.ownBusiness.own?.annualReturnPct).toBe(12);
+    expect(businessCase?.vehicleEarnings.servicesPerMonth).toBe(150);
+    expect(businessCase?.vehicleEarnings.own?.monthlyIncome).toBe(1_000);
+
+    const individual = handlerWith(context()).handler;
+    const own = await individual.execute(input({ businessInputs }));
+    expect(own.businessCase).toBeNull();
+  });
+
+  it('bez unosa daje samo pragove', async () => {
+    const { handler } = handlerWith(context({ role: UserRole.BUSINESS }));
+    const { businessCase } = await handler.execute(input());
+    expect(businessCase?.ownBusiness.own).toBeNull();
+    expect(businessCase?.vehicleEarnings.own).toBeNull();
+    expect(businessCase?.vehicleEarnings.requiredMonthlyIncome).toBeGreaterThan(
+      150,
+    );
+  });
+});
+
 describe('BuildSimulationInsightsHandler: TCO i rezidualna vrednost', () => {
   it('uključuje troškove držanja, rezidualnu vrednost i trošak obrade u poređenje sa kešom', async () => {
     const { handler, load } = handlerWith(context());

@@ -57,6 +57,22 @@ export class CreateSimulationDto {
   })
   transactionFeePct?: number;
 
+  // --- Samo za firme, nije obavezno ---
+
+  /** Koliko novac uložen u sopstveni posao donosi godišnje, pre poreza. */
+  @IsOptional()
+  @IsNumber({}, { message: 'Zarada posla mora biti broj.' })
+  @Min(0, { message: 'Zarada posla ne može biti negativna.' })
+  @Max(100, { message: 'Zarada posla ne može biti veća od 100% godišnje.' })
+  businessReturnPct?: number;
+
+  /** Mesečna zarada vozila posle goriva i plate vozača, u EUR. */
+  @IsOptional()
+  @IsNumber({}, { message: 'Zarada vozila mora biti broj.' })
+  @Min(0, { message: 'Zarada vozila ne može biti negativna.' })
+  @Max(100_000, { message: 'Zarada vozila je previsoka.' })
+  vehicleMonthlyIncome?: number;
+
   // --- Korak 2B: analiza rizika (samo za self-funding, opciono) ---
 
   /** Dodaje `riskAnalysis` (Monte Carlo + stres testovi) u self-funding rezultat. */

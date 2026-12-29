@@ -446,6 +446,13 @@ describe('Koliko imate na kraju', () => {
     expect(lease.investmentTimeline.every((p) => p.remainingDebt === 0)).toBe(
       true,
     );
+    // Vrednost vozila je poznata, ali vozilo nije korisnikovo.
+    expect(lease.investmentTimeline[0].vehicleValue).toBeGreaterThan(0);
+    expect(lease.vehicleDebt).toBeNull();
+    expect(loan.earlyRepayment?.points.map((p) => p.remainingDebt)).toEqual(
+      debts,
+    );
+    expect(lease.earlyRepayment).toBeNull();
   });
 });
 

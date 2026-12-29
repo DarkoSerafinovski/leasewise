@@ -90,7 +90,7 @@ describe('ExportSimulationPdfHandler (zajednički PDF layout)', () => {
     {
       name: 'sa stanjem po mesecima',
       timeline: [0, 1, 2].map(point),
-      charts: 1,
+      charts: 2,
     },
   ])('koristi isti layout servis, $name', async ({ timeline, charts }) => {
     const repo = {

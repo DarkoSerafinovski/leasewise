@@ -26,6 +26,10 @@ interface TimeChartProps {
   series: TimeSeries[];
   /** Redovi iznad grafikona; bez njih se prikazuju same serije. */
   readout?: (month: number) => ReadoutRow[];
+  /** Mesec izabran na početku; bez njega je to kraj roka. */
+  initialMonth?: number;
+  /** Bez njega su vrednosti novac. */
+  formatValue?: (value: number) => string;
 }
 
 /** Korak ose: 1, 2, 2,5 ili 5 puta stepen broja 10. */
@@ -58,9 +62,18 @@ const describeMonth = (month: number, last: number) =>
       : `${month}. mesec`;
 
 /** Iznosi kroz vreme; mesec se bira mišem, prstom ili strelicama. */
-export function TimeChart({ title, series, readout }: TimeChartProps) {
+export function TimeChart({
+  title,
+  series,
+  readout,
+  initialMonth,
+  formatValue,
+}: TimeChartProps) {
+  const formatAxis = formatValue ?? formatMoney;
+  const format =
+    formatValue ?? ((value: number) => formatMoney(Math.round(value)));
   const last = series[0].values.length - 1;
-  const [month, setMonth] = useState(last);
+  const [month, setMonth] = useState(initialMonth ?? last);
   const { ticks, toY } = getScale(series);
   const toX = (value: number) => (value / last) * 100;
   const zero = toY(0);
@@ -104,7 +117,7 @@ export function TimeChart({ title, series, readout }: TimeChartProps) {
               {label}
             </dt>
             <dd className="text-2xl font-extrabold tracking-tight tabular-nums">
-              {formatMoney(Math.round(value))}
+              {format(value)}
             </dd>
           </div>
         ))}
@@ -114,7 +127,7 @@ export function TimeChart({ title, series, readout }: TimeChartProps) {
         <div className={styles.scale} aria-hidden="true">
           {ticks.map((tick) => (
             <span key={tick} style={{ top: `${toY(tick)}%` }}>
-              {formatMoney(tick)}
+              {formatAxis(tick)}
             </span>
           ))}
         </div>
@@ -167,10 +180,7 @@ export function TimeChart({ title, series, readout }: TimeChartProps) {
             aria-label={`${title}: izaberite mesec`}
             aria-valuetext={[
               describeMonth(month, last),
-              ...rows.map(
-                ({ label, value }) =>
-                  `${label} ${formatMoney(Math.round(value))}`,
-              ),
+              ...rows.map(({ label, value }) => `${label} ${format(value)}`),
             ].join(", ")}
             onChange={(event) => setMonth(Number(event.target.value))}
           />

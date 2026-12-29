@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { UserRole, useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { useVehicle } from "@/features/assets-catalog/hooks/useVehicles";
 import { DebtNotice } from "@/features/eligible-products/components/DebtNotice";
@@ -71,6 +73,10 @@ export function SimulationModal({
   const [transactionFeePct, setTransactionFeePct] = useState(
     DEFAULT_TRANSACTION_FEE_PCT,
   );
+  const { user } = useAuth();
+  const isCompany = user?.role === UserRole.BUSINESS;
+  const [businessReturn, setBusinessReturn] = useState("");
+  const [vehicleIncome, setVehicleIncome] = useState("");
   const [selectedTerms, setTerms] = useState<OfferTerms>({
     downPaymentPct: 20,
     tenureMonths: 60,
@@ -128,6 +134,12 @@ export function SimulationModal({
       downPaymentPercentage: terms.downPaymentPct,
       loanTermMonths: terms.tenureMonths,
       ...(isSelfFunding && { includeRiskAnalysis: true }),
+      ...(isCompany &&
+        businessReturn !== "" && { businessReturnPct: Number(businessReturn) }),
+      ...(isCompany &&
+        vehicleIncome !== "" && {
+          vehicleMonthlyIncome: Number(vehicleIncome),
+        }),
     };
     const result = await (isSelfFunding
       ? runSelfFundingSimulation(dto)
@@ -256,6 +268,34 @@ export function SimulationModal({
             </p>
           </div>
         </div>
+
+        {isCompany && (
+          <fieldset className="grid gap-5 border-t-2 border-foreground pt-5 sm:grid-cols-2">
+            <legend className="sr-only">Podaci o poslu</legend>
+            <Input
+              label="Koliko posao donosi godišnje (%)"
+              hint="Nije obavezno. Zarada pre poreza na novac uložen u robu ili opremu."
+              type="number"
+              inputMode="decimal"
+              min={0}
+              max={100}
+              step="any"
+              value={businessReturn}
+              onChange={(event) => setBusinessReturn(event.target.value)}
+            />
+            <Input
+              label="Koliko vozilo mesečno zaradi (€)"
+              hint="Nije obavezno. Za taksi, dostavu ili iznajmljivanje, posle goriva i plate vozača."
+              type="number"
+              inputMode="decimal"
+              min={0}
+              max={100000}
+              step="any"
+              value={vehicleIncome}
+              onChange={(event) => setVehicleIncome(event.target.value)}
+            />
+          </fieldset>
+        )}
 
         {isDownPaymentTooHigh && (
           <p className="border-2 border-warning p-4 font-semibold">

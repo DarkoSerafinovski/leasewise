@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { FinancialProduct } from 'src/common/entities/financial-product.entity';
+import {
+  FinancialProduct,
+  ProductType,
+} from 'src/common/entities/financial-product.entity';
 import { BusinessValidationException } from 'src/common/exceptions/business-validation.exception';
 import { EntityNotFoundException } from 'src/common/exceptions/entity-not-found.exception';
 import {
@@ -16,9 +19,20 @@ import {
   isRental,
   isRentalFeasible,
 } from 'src/common/finance/product-installment';
-import { projectAssetResidualValue } from 'src/common/finance/tco';
+import { buildCashPrice } from 'src/common/finance/cash-price';
+import type { FinancingPlan } from 'src/common/finance/financing-plan';
+import { resolveInvestmentCostRates } from 'src/common/finance/investment-account';
+import {
+  buildRentalLimit,
+  type PurchaseWay,
+} from 'src/common/finance/rental-limit';
+import {
+  calculateMonthlyHoldingCosts,
+  projectAssetResidualValue,
+} from 'src/common/finance/tco';
 import { formatMonths } from 'src/common/text/months';
 import { GetAssetDetailsHandler } from 'src/modules/assets/features/get-asset-details/get-asset-details.handler';
+import { CalculatePortfolioReturnHandler } from 'src/modules/investments/features/calculatePortfolioReturn/calculate-portfolio-return.handler';
 import { FindEligibleProductsForAssetHandler } from 'src/modules/financial-products/features/getEligibleProductsForAsset/find-eligible-products-for-asset.handler';
 import {
   SimulationTypeEnum,
@@ -96,6 +110,7 @@ export class CompareWaysHandler {
     private readonly findEligibleProducts: FindEligibleProductsForAssetHandler,
     private readonly financedCalculator: CalculateFinancedHandler,
     private readonly selfFundingCalculator: CalculateSelfFundingHandler,
+    private readonly calculatePortfolioReturn: CalculatePortfolioReturnHandler,
   ) {}
 
   /**
@@ -128,6 +143,26 @@ export class CompareWaysHandler {
     const eligible = (
       await this.findEligibleProducts.execute(input.assetId, {})
     ).filter(({ conditions }) => conditions);
+
+    const toPlan = (product: FinancialProduct): FinancingPlan => ({
+      scenario: input.simulationType,
+      assetPrice,
+      productType: product.product_type,
+      annualRatePct: resolveContractAnnualRatePct(product.conditions),
+      processingFeePct: Number(product.conditions.processing_fee_pct) || 0,
+      downPaymentPct: input.downPaymentPercentage,
+      months,
+      bufferMonths: input.bufferMonths ?? 3,
+      costs: resolveInvestmentCostRates(input.transactionFeePct),
+      vehicleValueAt: (month) =>
+        projectAssetResidualValue(asset, assetPrice, month),
+    });
+    const purchases: PurchaseWay[] = [{ way: 'cash', plan: null }];
+    let rental = {
+      ...toPlan(chosen),
+      productType: ProductType.OPERATING_LEASE,
+    };
+    let offerRent: number | null = null;
 
     const offers: ComparedOffer[] = [];
     const unavailable: FinancingComparison['unavailable'] = [];
@@ -163,6 +198,12 @@ export class CompareWaysHandler {
           taxSavingsVsCash: result.taxShield?.savingsVsCash ?? null,
           end: result.investmentTimeline[result.investmentTimeline.length - 1],
         });
+        if (way === 'operating_lease') {
+          rental = toPlan(product);
+          offerRent = result.monthlyPayment;
+        } else {
+          purchases.push({ way, plan: toPlan(product) });
+        }
       } catch (error) {
         // Greška izabrane ponude je greška zahteva, a za ostale samo razlog.
         if (isChosen || !(error instanceof BusinessValidationException)) {
@@ -173,7 +214,22 @@ export class CompareWaysHandler {
     }
 
     const comparison = compareWays(assetPrice, offers);
-    return comparison && { ...comparison, unavailable };
+    if (!comparison) return null;
+    const { expectedAnnualReturn } =
+      await this.calculatePortfolioReturn.execute(input.portfolioId);
+    return {
+      ...comparison,
+      unavailable,
+      cashPrice: buildCashPrice(purchases, expectedAnnualReturn),
+      rentalLimit: buildRentalLimit({
+        rental,
+        purchases,
+        expectedReturnPct: expectedAnnualReturn,
+        servicesPerMonth:
+          calculateMonthlyHoldingCosts(asset).monthlyInsuranceAndMaintenance,
+        offerRent,
+      }),
+    };
   }
 
   private calculate(

@@ -68,11 +68,13 @@ export class SaveSimulationHandler {
         message: calculationResult.message,
         investmentCosts: calculationResult.investmentCosts,
         investmentTimeline: calculationResult.investmentTimeline,
+        earlyRepayment: calculationResult.earlyRepayment,
         comparison,
         recommendations,
         tco: calculationResult.tco,
         taxShield: calculationResult.taxShield,
         suitability: calculationResult.suitability,
+        businessCase: calculationResult.businessCase,
         riskAnalysis:
           'riskAnalysis' in calculationResult
             ? (calculationResult.riskAnalysis ?? null)

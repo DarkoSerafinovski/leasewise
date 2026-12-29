@@ -4,18 +4,25 @@ import type {
   InvestmentCostRates,
   InvestmentCosts,
 } from 'src/common/finance/investment-account';
+import type { EarlyRepayment } from 'src/common/finance/early-repayment';
 import type { WealthTimelinePoint } from 'src/common/finance/wealth-timeline';
 
-/** Stanje po mesecima se ne učitava uz simulaciju (`select: false`). */
-export async function loadInvestmentTimeline(
+/** Nizovi po mesecima, koji se ne učitavaju uz simulaciju (`select: false`). */
+export async function loadMonthlyDetails(
   manager: EntityManager,
   resultId: string,
-): Promise<WealthTimelinePoint[] | null> {
+): Promise<{
+  investmentTimeline: WealthTimelinePoint[] | null;
+  earlyRepayment: EarlyRepayment | null;
+}> {
   const stored = await manager.findOne(SimulationResult, {
     where: { id: resultId },
-    select: { id: true, investmentTimeline: true },
+    select: ['id', 'investmentTimeline', 'earlyRepayment'],
   });
-  return stored?.investmentTimeline ?? null;
+  return {
+    investmentTimeline: stored?.investmentTimeline ?? null,
+    earlyRepayment: stored?.earlyRepayment ?? null,
+  };
 }
 
 const round = (value: number) => Math.round(value * 100) / 100;

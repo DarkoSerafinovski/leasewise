@@ -12,6 +12,8 @@ import type {
   SimulationTco,
 } from 'src/common/finance/simulation-insights.types';
 import type { InvestmentCosts } from 'src/common/finance/investment-account';
+import type { BusinessCase } from 'src/common/finance/business-case';
+import type { EarlyRepayment } from 'src/common/finance/early-repayment';
 import type { WealthTimelinePoint } from 'src/common/finance/wealth-timeline';
 import type { FinancingComparison } from 'src/common/finance/financing-comparison';
 import type { Recommendations } from 'src/common/finance/recommendations';
@@ -81,6 +83,10 @@ export class SimulationResult {
   @Column({ type: 'jsonb', nullable: true })
   suitability!: SuitabilityAssessment | null;
 
+  /** Ulaganje u sopstveni posao i vozilo koje zarađuje; samo za firme. */
+  @Column({ type: 'jsonb', nullable: true })
+  businessCase!: BusinessCase | null;
+
   /** Korak 2B: Monte Carlo + stres testovi (samo ako su zatraženi pri čuvanju). */
   @Column({ type: 'jsonb', nullable: true })
   riskAnalysis!: SimulationRiskAnalysis | null;
@@ -95,6 +101,10 @@ export class SimulationResult {
    */
   @Column({ type: 'jsonb', nullable: true, select: false })
   investmentTimeline!: WealthTimelinePoint[] | null;
+
+  /** Prevremena otplata i refinansiranje; `select: false` iz istog razloga. */
+  @Column({ type: 'jsonb', nullable: true, select: false })
+  earlyRepayment!: EarlyRepayment | null;
 
   /** Keš, kredit i lizing uporedo, sa ponudama iz trenutka čuvanja. */
   @Column({ type: 'jsonb', nullable: true })

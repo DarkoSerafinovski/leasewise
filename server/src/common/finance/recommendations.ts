@@ -98,7 +98,7 @@ function firstStep(max: number, isEnough: (step: number) => boolean) {
 }
 
 /** Najmanji godišnji prinos na stoti deo procenta, zaokružen naviše. */
-function requiredReturnPct(isEnough: (annualPct: number) => boolean) {
+export function requiredReturnPct(isEnough: (annualPct: number) => boolean) {
   const step = firstStep(MAX_RETURN_PCT * 100, (s) => isEnough(s / 100));
   return step === null ? null : step / 100;
 }

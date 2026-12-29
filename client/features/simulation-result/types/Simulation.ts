@@ -43,6 +43,10 @@ export interface CreateSimulationDto {
   bufferMonths?: number;
   /** Provizija na kupovinu i prodaju ulaganja, u procentima. */
   transactionFeePct?: number;
+  /** Samo za firme: godišnji prinos posla u procentima, pre poreza. */
+  businessReturnPct?: number;
+  /** Samo za firme: zarada vozila posle goriva i plate vozača. */
+  vehicleMonthlyIncome?: number;
   simulationType: SimulationTypeEnum;
   /** Monte Carlo i stres testovi, samo za self-funding. */
   includeRiskAnalysis?: boolean;

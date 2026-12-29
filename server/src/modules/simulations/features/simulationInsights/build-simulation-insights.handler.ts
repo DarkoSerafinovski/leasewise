@@ -9,7 +9,20 @@ import {
   type ScenarioKey,
   type ScenarioTco,
 } from 'src/common/finance/tco';
-import { isRental } from 'src/common/finance/product-installment';
+import {
+  buildBusinessCase,
+  type BusinessCase,
+  type BusinessInputs,
+} from 'src/common/finance/business-case';
+import { resolveInvestmentCostRates } from 'src/common/finance/investment-account';
+import {
+  buildInstallmentBurden,
+  RATE_RISE_PP,
+} from 'src/common/finance/installment-burden';
+import {
+  calculateProductInstallment,
+  isRental,
+} from 'src/common/finance/product-installment';
 import {
   calculateTaxShield,
   type TaxSavings,
@@ -58,7 +71,13 @@ export interface SimulationInsightsInput {
     asset_class?: string | null;
     allocation_pct: number;
   }>;
+  /** Podaci koje firma može da unese. */
+  businessInputs?: BusinessInputs;
 }
+
+/** Iz iznosa se dobija 19,9999...%, pa se zaokružuje. */
+const getDownPaymentPct = ({ principal, base }: SimulationInsightsInput) =>
+  Math.round((1 - principal / base.assetPrice) * 1e6) / 1e4;
 
 const round = (n: number) => Math.round(n * 100) / 100;
 const roundOrNull = (n: number | null) => (n === null ? null : round(n));
@@ -96,12 +115,42 @@ export class BuildSimulationInsightsHandler {
       : null;
 
     const tco = this.buildTco(input);
+    const taxShield = this.buildTaxShield(input, tco, context);
 
     return {
       tco,
-      taxShield: this.buildTaxShield(input, tco, context),
+      taxShield,
       suitability: this.buildSuitability(input, context),
+      businessCase: this.buildBusinessCase(input, tco, taxShield),
     };
+  }
+
+  /** Poreska ušteda postoji samo za firme. */
+  private buildBusinessCase(
+    input: SimulationInsightsInput,
+    tco: SimulationTco,
+    taxShield: SimulationTaxShield | null,
+  ): BusinessCase | null {
+    if (!taxShield) return null;
+    const { asset, base, product } = input;
+    return buildBusinessCase({
+      plan: {
+        scenario: 'financed',
+        assetPrice: base.assetPrice,
+        productType: product.product_type,
+        annualRatePct: base.annualRatePct,
+        processingFeePct: Number(product.conditions?.processing_fee_pct) || 0,
+        downPaymentPct: getDownPaymentPct(input),
+        months: input.loanTermMonths,
+        bufferMonths: 0,
+        costs: resolveInvestmentCostRates(),
+        vehicleValueAt: (month) =>
+          projectAssetResidualValue(asset, base.assetPrice, month),
+      },
+      servicesPerMonth: tco.monthlyInsurance + tco.monthlyMaintenance,
+      taxSavingsVsCash: taxShield.savingsVsCash ?? 0,
+      inputs: input.businessInputs ?? {},
+    });
   }
 
   private buildSuitability(
@@ -131,9 +180,7 @@ export class BuildSimulationInsightsHandler {
       productType: product.product_type,
       assetPrice: base.assetPrice,
       annualRatePct: base.annualRatePct,
-      // Iz iznosa se dobija 19,9999...%, pa se zaokružuje.
-      downPaymentPct:
-        Math.round((1 - input.principal / base.assetPrice) * 1e6) / 1e4,
+      downPaymentPct: getDownPaymentPct(input),
       months,
       maxTenureMonths: Number(product.conditions?.max_tenure_months ?? months),
       getResidualValue: (term) =>
@@ -162,6 +209,20 @@ export class BuildSimulationInsightsHandler {
       ...suitability,
       credit: { ...suitability.credit, fixes },
       readiness,
+      burden: buildInstallmentBurden({
+        income,
+        monthlyPayment: base.monthlyPayment,
+        months,
+        paymentAfterRateRise: product.conditions?.is_variable
+          ? calculateProductInstallment({
+              productType: product.product_type,
+              principal: input.principal,
+              annualRatePct: base.annualRatePct + RATE_RISE_PP,
+              months,
+              residualValue: quote.getResidualValue(months),
+            }).monthlyPayment
+          : null,
+      }),
     };
   }
 
