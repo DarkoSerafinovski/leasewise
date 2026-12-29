@@ -1,16 +1,19 @@
 import { Module } from '@nestjs/common';
-import { AiAnalysisController } from './features/ai-analysis/ai-analysis.controller';
-import { AiAnalysisHandler } from './features/ai-analysis/ai-analysis.service';
 import { AiPdfExportHandler } from './features/aiPdfExport/ai-pdf-export.handler';
 import { AiPdfExportController } from './features/aiPdfExport/ai-pdf-export.controller';
 import { SimulationsModule } from '../simulations/simulations.module';
 import { PdfModule } from 'src/common/pdf/pdf.module';
-import { CachedAiAnalysisHandler } from './features/ai-analysis/cached-ai-analysis.handler';
+import { ExplanationWriter } from './features/explanation/explanation-writer';
+import { SimulationExplanationController } from './features/explanation/simulation-explanation.controller';
+import { SimulationExplanationHandler } from './features/explanation/simulation-explanation.handler';
 
 @Module({
   imports: [SimulationsModule, PdfModule],
-  controllers: [AiAnalysisController, AiPdfExportController],
-  providers: [AiAnalysisHandler, CachedAiAnalysisHandler, AiPdfExportHandler],
-  exports: [AiAnalysisHandler],
+  controllers: [SimulationExplanationController, AiPdfExportController],
+  providers: [
+    ExplanationWriter,
+    SimulationExplanationHandler,
+    AiPdfExportHandler,
+  ],
 })
 export class AiAnalysisModule {}

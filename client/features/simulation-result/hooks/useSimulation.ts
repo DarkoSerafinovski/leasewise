@@ -176,7 +176,7 @@ export function useSimulation() {
 
   const exportAiSimulationPdf = async (
     id: string,
-    customName = "LeaseWise_AI_Izvestaj",
+    customName = "LeaseWise_Objasnjenje",
   ) => {
     setIsAiExporting(true);
     setError(null);
@@ -201,13 +201,10 @@ export function useSimulation() {
       return true;
     } catch (err: unknown) {
       let errorMessage =
-        "Došlo je do greške prilikom generisanja AI PDF izveštaja.";
+        "Došlo je do greške prilikom pravljenja PDF objašnjenja.";
 
       if (axios.isAxiosError(err)) {
-        if (err.response?.status === 503) {
-          errorMessage =
-            "AI servis je trenutno preopterećen usled velike posećenosti. Molimo vas pokušajte ponovo za nekoliko trenutaka.";
-        } else if (err.response?.data) {
+        if (err.response?.data) {
           try {
             // Pošto je responseType 'blob', backend error JSON stiže kao Blob, pa ga pretvaramo u tekst
             const textData = await err.response.data.text();

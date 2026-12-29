@@ -18,11 +18,17 @@ export const queryKeys = {
   simulations: {
     all: ["simulations"] as const,
     list: ["simulations", "list"] as const,
+    // Van `all`: tekst se ne menja, pa ga čuvanje druge simulacije ne osvežava.
+    explanation: (id: string) => ["simulation-explanation", id] as const,
     comparison: (request: string) =>
       ["simulations", "comparison", request] as const,
     recommendations: (request: string) =>
       ["simulations", "recommendations", request] as const,
   },
+  financialPlan: ["financial-plan"] as const,
+  financings: ["financings"] as const,
+  notifications: ["notifications"] as const,
+  euribor: ["index-rates", "euribor"] as const,
   riskProfile: ["investment-profiles", "my"] as const,
   portfolios: {
     my: ["portfolios", "my"] as const,

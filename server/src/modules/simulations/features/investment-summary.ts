@@ -4,6 +4,7 @@ import type {
   InvestmentCostRates,
   InvestmentCosts,
 } from 'src/common/finance/investment-account';
+import type { CrisisTest } from 'src/common/finance/crisis-test';
 import type { EarlyRepayment } from 'src/common/finance/early-repayment';
 import type { WealthTimelinePoint } from 'src/common/finance/wealth-timeline';
 
@@ -14,14 +15,16 @@ export async function loadMonthlyDetails(
 ): Promise<{
   investmentTimeline: WealthTimelinePoint[] | null;
   earlyRepayment: EarlyRepayment | null;
+  crisisTest: CrisisTest | null;
 }> {
   const stored = await manager.findOne(SimulationResult, {
     where: { id: resultId },
-    select: ['id', 'investmentTimeline', 'earlyRepayment'],
+    select: ['id', 'investmentTimeline', 'earlyRepayment', 'crisisTest'],
   });
   return {
     investmentTimeline: stored?.investmentTimeline ?? null,
     earlyRepayment: stored?.earlyRepayment ?? null,
+    crisisTest: stored?.crisisTest ?? null,
   };
 }
 

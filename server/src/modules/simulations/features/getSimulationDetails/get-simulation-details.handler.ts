@@ -48,10 +48,14 @@ export class GetSimulationDetailsHandler {
     const simulation = await this.execute(simulationId, userId);
     const { result } = simulation;
     if (result) {
-      const { investmentTimeline: timeline, earlyRepayment } =
-        await loadMonthlyDetails(this.simulationRepo.manager, result.id);
+      const {
+        investmentTimeline: timeline,
+        earlyRepayment,
+        crisisTest,
+      } = await loadMonthlyDetails(this.simulationRepo.manager, result.id);
       result.investmentTimeline = timeline;
       result.earlyRepayment = earlyRepayment;
+      result.crisisTest = crisisTest;
       // Ne čuva se: računa se iz stanja po mesecima.
       const insight: { vehicleDebt: VehicleDebt | null } = {
         vehicleDebt: buildVehicleDebt(

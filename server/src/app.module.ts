@@ -20,6 +20,9 @@ import { SimulationsModule } from './modules/simulations/simulations.module';
 import { IndexRatesModule } from './modules/index-rates/index-rates.module';
 import { ProvidersModule } from './modules/providers/providers.module';
 import { AiAnalysisModule } from './modules/ai/ai.modules';
+import { FinancialPlanModule } from './modules/financial-plan/financial-plan.module';
+import { FinancingsModule } from './modules/financings/financings.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { validateEnv } from './config/env.validation';
 import { MIGRATIONS_GLOB } from './database/typeorm.options';
 
@@ -59,6 +62,9 @@ import { MIGRATIONS_GLOB } from './database/typeorm.options';
     IndexRatesModule,
     ProvidersModule,
     AiAnalysisModule,
+    FinancingsModule,
+    FinancialPlanModule,
+    NotificationsModule,
   ],
   controllers: [AppController],
   providers: [

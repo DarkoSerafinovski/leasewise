@@ -18,6 +18,13 @@ export class UpdateIndexRateHandler {
       throw new EntityNotFoundException('Referentna stopa');
     }
 
+    // Naziv sme da se menja i bez uticaja na poreklo vrednosti.
+    if (
+      dto.current_value !== undefined &&
+      dto.current_value !== Number(rate.current_value)
+    ) {
+      rate.source_period = null;
+    }
     Object.assign(rate, dto);
 
     return await this.indexRateRepo.save(rate);

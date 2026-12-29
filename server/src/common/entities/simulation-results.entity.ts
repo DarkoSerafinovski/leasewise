@@ -13,6 +13,7 @@ import type {
 } from 'src/common/finance/simulation-insights.types';
 import type { InvestmentCosts } from 'src/common/finance/investment-account';
 import type { BusinessCase } from 'src/common/finance/business-case';
+import type { CrisisTest } from 'src/common/finance/crisis-test';
 import type { EarlyRepayment } from 'src/common/finance/early-repayment';
 import type { WealthTimelinePoint } from 'src/common/finance/wealth-timeline';
 import type { FinancingComparison } from 'src/common/finance/financing-comparison';
@@ -106,6 +107,10 @@ export class SimulationResult {
   @Column({ type: 'jsonb', nullable: true, select: false })
   earlyRepayment!: EarlyRepayment | null;
 
+  /** Plan u krizama 2008. i 2020; `select: false` zbog nizova po mesecima. */
+  @Column({ type: 'jsonb', nullable: true, select: false })
+  crisisTest!: CrisisTest | null;
+
   /** Keš, kredit i lizing uporedo, sa ponudama iz trenutka čuvanja. */
   @Column({ type: 'jsonb', nullable: true })
   comparison!: FinancingComparison | null;
@@ -116,7 +121,7 @@ export class SimulationResult {
 
   // --- Keš AI analize (Korak 1B) ---
   // `select: false`: tekst ne ide u detalje/listu simulacija ni u prompt za LLM,
-  // već se čita eksplicitno u CachedAiAnalysisHandler.
+  // već se čita eksplicitno u SimulationExplanationHandler.
 
   @Column({ type: 'text', nullable: true, select: false })
   aiAnalysis!: string | null;

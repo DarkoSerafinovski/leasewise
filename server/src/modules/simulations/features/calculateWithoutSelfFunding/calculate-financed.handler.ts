@@ -183,6 +183,9 @@ export class CalculateFinancedHandler {
         annualRatePct: amortizationResult.annualRate,
       },
       portfolioAllocations: portfolioReturnData.breakdown,
+      expectedReturnPct: portfolioReturnData.expectedAnnualReturn,
+      costs,
+      bufferMonths: 0,
       businessInputs: input,
     });
 
@@ -249,6 +252,7 @@ export class CalculateFinancedHandler {
       taxShield: insights.taxShield,
       suitability: insights.suitability,
       businessCase: insights.businessCase,
+      crisisTest: insights.crisisTest,
     };
   }
 }

@@ -90,8 +90,9 @@ export interface EarlyRepayment {
 
 const round = (value: number) => Math.round(value * 100) / 100;
 
-function repaymentFee(
-  input: EarlyRepaymentInput,
+/** Najveća naknada za prevremenu otplatu celog duga. */
+export function repaymentFee(
+  input: Pick<EarlyRepaymentInput, 'isCompany' | 'isVariable' | 'isMortgage'>,
   debt: number,
   monthsLeft: number,
   interestLeft: number,
@@ -131,6 +132,35 @@ function repayAfter(input: EarlyRepaymentInput, month: number): RepaymentPoint {
   };
 }
 
+/**
+ * Najviša kamata uz koju nov kredit za isti dug i broj rata ne košta više od
+ * sadašnjeg, zajedno sa jednokratnim troškom; `null` kada ne vredi ni uz 0%.
+ */
+export function findBreakEvenRate(terms: {
+  debt: number;
+  monthsLeft: number;
+  monthlyPayment: number;
+  annualRatePct: number;
+  switchCost: number;
+}): number | null {
+  const { debt, monthsLeft, monthlyPayment, switchCost } = terms;
+  const savingAt = (ratePct: number) =>
+    (monthlyPayment - calculateAnnuityPayment(debt, ratePct, monthsLeft)) *
+      monthsLeft -
+    switchCost;
+  if (savingAt(0) < 0) return null;
+  // Ušteda opada sa kamatom, pa se granica nalazi polovljenjem.
+  let low = 0;
+  let high = terms.annualRatePct + 5;
+  for (let step = 0; step < 40; step++) {
+    const middle = (low + high) / 2;
+    if (savingAt(middle) >= 0) low = middle;
+    else high = middle;
+  }
+  // Naniže, da uz prikazanu kamatu stvarno nema gubitka.
+  return Math.floor(low * 100) / 100;
+}
+
 function refinance(
   input: EarlyRepaymentInput,
   point: RepaymentPoint,
@@ -149,23 +179,15 @@ function refinance(
     };
   };
 
-  let breakEvenRatePct: number | null = null;
-  if (variantAt(0).saving >= 0) {
-    // Ušteda opada sa kamatom, pa se granica nalazi polovljenjem.
-    let low = 0;
-    let high = annualRatePct + 5;
-    for (let step = 0; step < 40; step++) {
-      const middle = (low + high) / 2;
-      if (variantAt(middle).saving >= 0) low = middle;
-      else high = middle;
-    }
-    // Naniže, da uz prikazanu kamatu stvarno nema gubitka.
-    breakEvenRatePct = Math.floor(low * 100) / 100;
-  }
-
   return {
     newLoanFee: round(newLoanFee),
-    breakEvenRatePct,
+    breakEvenRatePct: findBreakEvenRate({
+      debt,
+      monthsLeft,
+      monthlyPayment: input.monthlyPayment,
+      annualRatePct,
+      switchCost: cost,
+    }),
     variants: RATE_DROPS.map((drop) => annualRatePct - drop)
       .filter((ratePct) => ratePct > 0)
       .map(variantAt),

@@ -14,7 +14,13 @@ import {
   type BusinessCase,
   type BusinessInputs,
 } from 'src/common/finance/business-case';
-import { resolveInvestmentCostRates } from 'src/common/finance/investment-account';
+import { buildCrisisTest } from 'src/common/finance/crisis-test';
+import type { CrisisAllocation } from 'src/common/finance/crisis-history';
+import type { FinancingPlan } from 'src/common/finance/financing-plan';
+import {
+  resolveInvestmentCostRates,
+  type InvestmentCostRates,
+} from 'src/common/finance/investment-account';
 import {
   buildInstallmentBurden,
   RATE_RISE_PP,
@@ -67,10 +73,11 @@ export interface SimulationInsightsInput {
   /** Finansirani iznos (glavnica), osnovica za trošak obrade kredita. */
   principal: number;
   base: BaseSimulationFigures;
-  portfolioAllocations: Array<{
-    asset_class?: string | null;
-    allocation_pct: number;
-  }>;
+  portfolioAllocations: CrisisAllocation[];
+  expectedReturnPct: number;
+  costs: InvestmentCostRates;
+  /** Rezerva za rate; 0 bez self-fundinga. */
+  bufferMonths: number;
   /** Podaci koje firma može da unese. */
   businessInputs?: BusinessInputs;
 }
@@ -78,6 +85,31 @@ export interface SimulationInsightsInput {
 /** Iz iznosa se dobija 19,9999...%, pa se zaokružuje. */
 const getDownPaymentPct = ({ principal, base }: SimulationInsightsInput) =>
   Math.round((1 - principal / base.assetPrice) * 1e6) / 1e4;
+
+/** Prihod korisnika bez profila. */
+const UNKNOWN_INCOME: UserFinancialContext['income'] = {
+  monthlyNetIncome: null,
+  externalMonthlyDebt: 0,
+  creditLimitsMonthly: 0,
+  source: 'none',
+};
+
+function buildPlan(input: SimulationInsightsInput): FinancingPlan {
+  const { asset, base, product } = input;
+  return {
+    scenario: input.simulationType,
+    assetPrice: base.assetPrice,
+    productType: product.product_type,
+    annualRatePct: base.annualRatePct,
+    processingFeePct: Number(product.conditions?.processing_fee_pct) || 0,
+    downPaymentPct: getDownPaymentPct(input),
+    months: input.loanTermMonths,
+    bufferMonths: input.bufferMonths,
+    costs: input.costs,
+    vehicleValueAt: (month) =>
+      projectAssetResidualValue(asset, base.assetPrice, month),
+  };
+}
 
 const round = (n: number) => Math.round(n * 100) / 100;
 const roundOrNull = (n: number | null) => (n === null ? null : round(n));
@@ -122,6 +154,15 @@ export class BuildSimulationInsightsHandler {
       taxShield,
       suitability: this.buildSuitability(input, context),
       businessCase: this.buildBusinessCase(input, tco, taxShield),
+      crisisTest: buildCrisisTest({
+        plan: buildPlan(input),
+        expectedReturnPct: input.expectedReturnPct,
+        allocations: input.portfolioAllocations,
+        isVariable: Boolean(input.product.conditions?.is_variable),
+        income: context?.income ?? UNKNOWN_INCOME,
+        maxDtiAllowed: input.product.max_dti_allowed,
+        savings: context?.savings ?? null,
+      }),
     };
   }
 
@@ -132,20 +173,12 @@ export class BuildSimulationInsightsHandler {
     taxShield: SimulationTaxShield | null,
   ): BusinessCase | null {
     if (!taxShield) return null;
-    const { asset, base, product } = input;
     return buildBusinessCase({
       plan: {
+        ...buildPlan(input),
         scenario: 'financed',
-        assetPrice: base.assetPrice,
-        productType: product.product_type,
-        annualRatePct: base.annualRatePct,
-        processingFeePct: Number(product.conditions?.processing_fee_pct) || 0,
-        downPaymentPct: getDownPaymentPct(input),
-        months: input.loanTermMonths,
         bufferMonths: 0,
         costs: resolveInvestmentCostRates(),
-        vehicleValueAt: (month) =>
-          projectAssetResidualValue(asset, base.assetPrice, month),
       },
       servicesPerMonth: tco.monthlyInsurance + tco.monthlyMaintenance,
       taxSavingsVsCash: taxShield.savingsVsCash ?? 0,
@@ -158,12 +191,7 @@ export class BuildSimulationInsightsHandler {
     context: UserFinancialContext | null,
   ): SuitabilityAssessment {
     const { asset, base, product, loanTermMonths: months } = input;
-    const income = context?.income ?? {
-      monthlyNetIncome: null,
-      externalMonthlyDebt: 0,
-      creditLimitsMonthly: 0,
-      source: 'none' as const,
-    };
+    const income = context?.income ?? UNKNOWN_INCOME;
     const suitability = assessSuitability({
       simulationType: input.simulationType,
       income,

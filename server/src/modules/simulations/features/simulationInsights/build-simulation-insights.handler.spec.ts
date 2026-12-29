@@ -55,6 +55,9 @@ function input(
       totalInterest: 800,
       annualRatePct: 5,
     },
+    expectedReturnPct: 6,
+    costs: { taxPct: 15, feePct: 0.5 },
+    bufferMonths: 0,
     portfolioAllocations: [
       { asset_class: 'FIXED_INCOME', allocation_pct: 100 },
     ],

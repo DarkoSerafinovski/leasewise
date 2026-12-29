@@ -1,6 +1,6 @@
 # LeaseWise
 
-Platforma za simulaciju finansiranja imovine (vozila, nekretnine). Poredi kupovinu za keš, lizing/kredit i **self-funding**: rate se pokrivaju iz prinosa investicionog portfolija uz cash buffer. Uz to računa TCO (održavanje, osiguranje, pad vrednosti), poreski štit za pravna lica, podobnost proizvoda (DTI, investicioni profil), Monte Carlo i stres testove, i pravi AI izveštaj u PDF-u.
+Platforma za simulaciju finansiranja imovine (vozila, nekretnine). Poredi kupovinu za keš, lizing/kredit i **self-funding**: rate se pokrivaju iz prinosa investicionog portfolija uz cash buffer. Uz to računa TCO (održavanje, osiguranje, pad vrednosti), poreski štit za pravna lica, podobnost proizvoda (DTI, investicioni profil), Monte Carlo i stres testove, i rezultat objašnjava rečima, na strani i u PDF-u (AI).
 
 | Deo | Tehnologije |
 |---|---|
@@ -124,6 +124,9 @@ Rezultati su **edukativna simulacija, a ne finansijski savet**.
 - **Do koje zakupnine se zakup isplati:** mesečni iznos do kog je zakup bolji od svakog načina kupovine, uz isto učešće i rok, bez učešća, i kada su u ceni servisi i osiguranje. Nisu uračunati ograničenje kilometraže, naknade pri vraćanju vozila i porez firme.
 - **Rata i plata kroz godine:** koliki deo plate ide na ratu ako plata ne raste, ako prati cene (3% godišnje) i ako raste brže (6%). Rast je pretpostavka. Za firme se ne prikazuje.
 - **Keš, kredit i lizing uporedo:** za isto vozilo, učešće i rok, po tome koliko imate na kraju. Svi kreću od istog novca, a ponude su one iz trenutka simulacije. Kod operativnog lizinga nisu uračunati ograničenje kilometraže i naknade pri vraćanju vozila, a poreska razlika za firme je prikazana posebno.
+- **Ako dođe kriza:** krize iz 2008. i 2020. od prvog meseca plana (stvarna mesečna kretanja cena, preračunata u evre) i pad ulaganja 15% uz rast promenljive kamate 2 procentna poena. Za svaku simulaciju piše koliko ulaganje padne, koliko meseci novac plaća rate bez ijednog prihoda i kakav je ishod prema kešu. Krize su svrstane po klasama ulaganja, a ne po pojedinačnim instrumentima, pa je pad procena. Za akcije je uzet S&P 500. Kripto 2008. nije postojao, pa je uzet njegov pad iz 2018.
+- **Moje finansiranje** (`/dashboard/finansiranje`): korisnik unese kredit ili lizing koji već otplaćuje i vidi da li se isplati da ga zameni jeftinijim kreditom iz ponude, posle naknade i obrade. Server na svakih 6 sati proverava EURIBOR (mesečni prosek Evropske centralne banke, besplatno i bez ključa) i ponude, pa javlja na sajtu i, uz potvrđenu adresu, emailom. Stanje duga je procena, a naša granica je ušteda od najmanje 200 €. Isključuje se preko `MONITORING_ENABLED=false`.
+- **Moj finansijski plan** (`/dashboard/plan`): profil, izabrana simulacija i finansiranja koja se prate, složeni u korake sa datumima, na strani i kao PDF. Pokazuje i šta bi bilo kada bi se posle poslednje rate isti iznos i dalje ulagao. Firme dobijaju i porez i zaradu vozila. Plan je informativan, polazi od potpisivanja istog meseca, a rezerva ne uključuje troškove života.
 - **Preporuke:** potreban prinos važi za stalan prinos iz godine u godinu. Drugo učešće i rok prikazani su uz očekivani i uz upola manji prinos, a predlozi za sigurniji self-funding ciljaju 80 od 100 uspešnih tokova u Monte Carlo analizi.
 - **Koji auto mogu:** računa sa celom unetom ušteđevinom i stalnim prinosom (podrazumevano 4%), pa je procena, a ne ponuda. Servisi i osiguranje su uračunati, gorivo nije. Vozila bez kaska u katalogu su označena, jer su im troškovi zato niži. Prihodi se ne proveravaju, a rizik prinosa pokazuje tek simulacija.
 - **Zaduženost:** upozorenje kreće od 40% prihoda, a granice ponuda (45% i 50%) su uneti podaci i nisu potvrđene kod banaka. Predlog drugog učešća ili roka znači da rata staje u granicu, a ne da će banka odobriti zahtev. Kod self-fundinga se računa cela rata, iako je plaća portfolio.
@@ -137,9 +140,10 @@ Rezultati su **edukativna simulacija, a ne finansijski savet**.
   - Pretpostavlja se da firma ima oporezivu dobit, a da rashod po osnovu vozila odgovara njegovom padu vrednosti (ne poreskim stopama amortizacije).
   - Odbitak PDV-a je za sve ponude 0%, jer ga za putničke automobile uglavnom nema.
   - Razlika nije uračunata u poređenje sa kešom, a pravila treba da potvrdi poreski savetnik.
-- **AI izveštaj** je LLM tekst nad brojevima simulacije. Može da pogreši ili pojednostavi, pa su merodavne brojke iz tabela.
-  - Izveštaj se kešira po simulaciji, a `<think>` blokovi modela se uklanjaju.
-  - Proizvoljna analiza (`POST /simulations/ai-analysis`) je samo za admina.
+- **AI objašnjenje** („Šta ovo znači za vas“ na strani sačuvane simulacije i u PDF-u) prepričava zaključak i brojeve koje je izračunao server.
+  - Tekst sa brojem koji nismo izračunali, bez nekog upozorenja ili sa suprotnim zaključkom se odbija. Manje jezičke greške su i dalje moguće.
+  - Radi na besplatnom Groq planu: 100 zahteva dnevno po modelu, za sve korisnike zajedno. Kada AI nije dostupan, prikazuje se gotov tekst sa istim brojevima.
+  - AI-ju se ne šalju ime, email, plata ni ušteđevina. Napisan tekst se čuva uz simulaciju.
 - **Podaci** u seed-u su ilustrativni: cene, prinosi i stope nisu tržišni podaci u realnom vremenu.
 - **Tehnička ograničenja:**
   - Rate limit je u memoriji jednog procesa: resetuje se pri restartu i ne deli se između instanci.

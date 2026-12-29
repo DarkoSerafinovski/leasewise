@@ -3,7 +3,7 @@ import type { Simulation } from 'src/common/entities/simulation.entity';
 import { PdfLayoutService } from 'src/common/pdf/pdf-layout.service';
 import type { GetSimulationDetailsHandler } from 'src/modules/simulations/features/getSimulationDetails/get-simulation-details.handler';
 import { ExportSimulationPdfHandler } from 'src/modules/simulations/features/exportSimulationPdf/export-simulation-pdf.handler';
-import type { CachedAiAnalysisHandler } from '../ai-analysis/cached-ai-analysis.handler';
+import type { SimulationExplanationHandler } from '../explanation/simulation-explanation.handler';
 import { AiPdfExportHandler } from './ai-pdf-export.handler';
 
 const simulation = {
@@ -38,42 +38,35 @@ const simulation = {
 
 const isPdf = (b: Buffer) => b.subarray(0, 4).toString('latin1') === '%PDF';
 
-describe('AiPdfExportHandler (zajednički PDF layout + keš)', () => {
-  function setup() {
-    const details = {
-      execute: jest.fn().mockResolvedValue(simulation),
-    } as unknown as GetSimulationDetailsHandler;
-    const cachedExecute = jest.fn().mockResolvedValue({
-      analysis: '# Analiza\n- Učešće: **5.000 €**\nŠtednja i kešni bafer.',
-      fromCache: true,
-      generatedAt: new Date(),
-      model: 'm',
-    });
-    const cached = {
-      execute: cachedExecute,
-    } as unknown as CachedAiAnalysisHandler;
-    const pdf = new PdfLayoutService();
-    const createDocument = jest.spyOn(pdf, 'createDocument');
-    return {
-      handler: new AiPdfExportHandler(details, cached, pdf),
-      cachedExecute,
-      createDocument,
-    };
-  }
+describe('AiPdfExportHandler (zajednički PDF layout + objašnjenje)', () => {
+  it.each(['ai', 'template'] as const)(
+    'pravi PDF i kada je tekst: %s',
+    async (source) => {
+      const details = {
+        executeWithTimeline: jest.fn().mockResolvedValue(simulation),
+      } as unknown as GetSimulationDetailsHandler;
+      const findOrWrite = jest.fn().mockResolvedValue({
+        summary: 'Uz kredit na kraju imate 500 € manje.',
+        sections: [{ title: 'Naslov', paragraphs: ['Štednja i učešće.'] }],
+        source,
+      });
+      const pdf = new PdfLayoutService();
+      const createDocument = jest.spyOn(pdf, 'createDocument');
+      const renderMarkdown = jest.spyOn(pdf, 'renderMarkdown');
+      const handler = new AiPdfExportHandler(
+        details,
+        { findOrWrite } as unknown as SimulationExplanationHandler,
+        pdf,
+      );
 
-  it('generiše PDF iz keširane analize (podrazumevano bez refresh-a)', async () => {
-    const { handler, cachedExecute, createDocument } = setup();
-    const buffer = await handler.execute('sim-12345678', 'user-1');
-    expect(isPdf(buffer)).toBe(true);
-    expect(cachedExecute).toHaveBeenCalledWith(simulation, { refresh: false });
-    expect(createDocument).toHaveBeenCalledTimes(1);
-  });
+      const buffer = await handler.execute('sim-12345678', 'user-1');
 
-  it('prosleđuje refresh=true do keša', async () => {
-    const { handler, cachedExecute } = setup();
-    await handler.execute('sim-12345678', 'user-1', true);
-    expect(cachedExecute).toHaveBeenCalledWith(simulation, { refresh: true });
-  });
+      expect(isPdf(buffer)).toBe(true);
+      expect(findOrWrite).toHaveBeenCalledWith(simulation);
+      expect(createDocument).toHaveBeenCalledTimes(1);
+      expect(renderMarkdown.mock.calls[0][1]).toContain('500 € manje');
+    },
+  );
 });
 
 describe('ExportSimulationPdfHandler (zajednički PDF layout)', () => {

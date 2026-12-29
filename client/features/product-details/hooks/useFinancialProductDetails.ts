@@ -6,9 +6,10 @@ import type {
   UpdateFullProductDto,
 } from "../types/product-details-types";
 
-export function useFinancialProduct(id: string) {
+export function useFinancialProduct(id: string | undefined) {
   return useQuery({
-    queryKey: queryKeys.financialProducts.detail(id),
+    enabled: Boolean(id),
+    queryKey: queryKeys.financialProducts.detail(id ?? ""),
     queryFn: async () => {
       const { data } = await api.get<FinancialProductDetails>(
         `/financial-products/${id}`,

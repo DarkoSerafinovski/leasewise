@@ -12,7 +12,6 @@ import { CreateMaintenanceController } from 'src/modules/maintenances/features/c
 import { CreateInsuranceController } from 'src/modules/maintenances/features/createInsurance/create-insurance.controller';
 import { RegisterAdminController } from 'src/modules/users/features/registeradmin/register-admin.controller';
 import { FindAllFilteredProductsController } from 'src/modules/financial-products/features/findAllFiltered/find-all-filtered-products.controller';
-import { AiAnalysisController } from 'src/modules/ai/features/ai-analysis/ai-analysis.controller';
 
 /** Regression guard for routes locked down in steps 0B/0C. */
 const adminRoutes: Array<[string, { prototype: object }, string]> = [
@@ -39,7 +38,6 @@ const adminRoutes: Array<[string, { prototype: object }, string]> = [
     FindAllFilteredProductsController,
     'findAllFiltered',
   ],
-  ['POST /simulations/ai-analysis', AiAnalysisController, 'analyzeSimulation'],
 ];
 
 describe('Admin-only routes', () => {

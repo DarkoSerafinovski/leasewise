@@ -14,6 +14,8 @@ import {
   PieChart,
   Car,
   Calculator,
+  HandCoins,
+  ListChecks,
   PiggyBank,
   type LucideIcon,
 } from "lucide-react";
@@ -95,6 +97,12 @@ const ADMIN_LINKS: NavigationLink[] = [
 
 const CLIENT_LINKS: NavigationLink[] = [
   { name: "Pregled", href: "/dashboard", icon: LayoutDashboard },
+  { name: "Moj plan", href: "/dashboard/plan", icon: ListChecks },
+  {
+    name: "Moje finansiranje",
+    href: "/dashboard/finansiranje",
+    icon: HandCoins,
+  },
   { name: "Moj profil", href: "/dashboard/profile", icon: User },
   { name: "Dokumenti", href: "/dashboard/documents", icon: FileText },
   {

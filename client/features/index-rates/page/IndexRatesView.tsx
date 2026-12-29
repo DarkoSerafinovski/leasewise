@@ -25,7 +25,7 @@ export default function IndexRatesView() {
   return (
     <ResourceView
       title="Referentne stope"
-      lead="Dodaju se na nominalnu kamatu kod proizvoda sa promenljivom stopom, pa izmena odmah menja rate."
+      lead="Dodaju se na nominalnu kamatu kod proizvoda sa promenljivom stopom, pa izmena odmah menja rate. EURIBOR se sam osvežava kada ECB objavi prosek za prošli mesec."
       addLabel="Nova stopa"
       editTitle="Izmena stope"
       emptyText="Još nema referentnih stopa."
@@ -37,6 +37,8 @@ export default function IndexRatesView() {
             {formatRate(item.current_value)}
           </strong>
           , izmenjeno {formatDate(item.last_updated)}
+          {item.source_period &&
+            `, prosek ECB-a za ${item.source_period.split("-").reverse().join("/")}`}
         </>
       )}
       renderFields={(item) => (

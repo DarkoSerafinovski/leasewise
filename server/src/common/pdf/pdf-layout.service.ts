@@ -33,6 +33,7 @@ const COLORS = {
 /** Boje linija na grafikonu: glavna i ona sa kojom se poredi. */
 export const PDF_CHART_COLORS = {
   main: '#1D3FBF',
+  second: '#C2410C',
   reference: '#767B8A',
 } as const;
 
@@ -49,6 +50,12 @@ export interface PdfLineChart {
   series: Array<{ label: string; color: string; values: number[] }>;
   startLabel: string;
   endLabel: string;
+}
+
+export interface PdfStep {
+  when: string;
+  title: string;
+  text: string;
 }
 
 export interface CreatePdfOptions {
@@ -201,6 +208,41 @@ export class PdfLayoutService implements OnModuleInit {
       this.drawRow(doc, label, value, i % 2 === 1),
     );
     doc.moveDown(0.5);
+  }
+
+  /** Koraci po redu: vreme levo, a naslov i objašnjenje desno od linije. */
+  drawSteps(doc: PDFKit.PDFDocument, steps: readonly PdfStep[]): void {
+    const left = MARGIN + 105;
+    const width = this.contentWidth(doc) - 110;
+    for (const { when, title, text } of steps) {
+      const height =
+        this.font(doc, 'bold').fontSize(10).heightOfString(title, { width }) +
+        this.font(doc, 'regular')
+          .fontSize(8.5)
+          .heightOfString(text, { width }) +
+        2;
+      this.ensureSpace(doc, height + 12);
+      const top = doc.y;
+      doc
+        .moveTo(left - 12, top)
+        .lineTo(left - 12, top + height)
+        .lineWidth(2)
+        .stroke(PDF_CHART_COLORS.main);
+      this.font(doc, 'regular')
+        .fontSize(8.5)
+        .fillColor(COLORS.muted)
+        .text(when, MARGIN + 5, top + 1, { width: 85 });
+      this.font(doc, 'bold')
+        .fontSize(10)
+        .fillColor(COLORS.brand)
+        .text(title, left, top, { width });
+      this.font(doc, 'regular')
+        .fontSize(8.5)
+        .fillColor(COLORS.text)
+        .text(text, left, doc.y + 2, { width });
+      doc.x = MARGIN;
+      doc.y = top + height + 12;
+    }
   }
 
   /** Linije na zajedničkoj skali koja kreće od nule, sa legendom iznad. */

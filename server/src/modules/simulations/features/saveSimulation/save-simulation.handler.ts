@@ -69,6 +69,7 @@ export class SaveSimulationHandler {
         investmentCosts: calculationResult.investmentCosts,
         investmentTimeline: calculationResult.investmentTimeline,
         earlyRepayment: calculationResult.earlyRepayment,
+        crisisTest: calculationResult.crisisTest,
         comparison,
         recommendations,
         tco: calculationResult.tco,

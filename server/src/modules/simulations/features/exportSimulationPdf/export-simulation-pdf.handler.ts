@@ -19,6 +19,7 @@ import type { InstallmentBurden } from 'src/common/finance/installment-burden';
 import type { BusinessCase } from 'src/common/finance/business-case';
 import type { CashPrice } from 'src/common/finance/cash-price';
 import type { RentalLimit } from 'src/common/finance/rental-limit';
+import type { CrisisTest } from 'src/common/finance/crisis-test';
 import type { EarlyRepayment } from 'src/common/finance/early-repayment';
 import {
   buildVehicleDebt,
@@ -133,6 +134,34 @@ function buildComparisonRows({
 
 const percent = (n: number) =>
   `${n.toLocaleString('sr-RS', { maximumFractionDigits: 2 })}%`;
+
+const CRISIS_STATUS = {
+  ok: 'izdržava',
+  caution: 'uz napor',
+  bad: 'ne izdržava',
+} as const;
+
+function buildCrisisRows(test: CrisisTest): PdfRow[] {
+  return test.scenarios.flatMap((s): PdfRow[] => {
+    const difference = Math.round(s.advantageVsCash);
+    return [
+      [
+        s.label,
+        `${s.dropPct === 0 ? 'bez pada' : `pad ${s.dropPct}%`}, plan ${CRISIS_STATUS[s.status]}`,
+      ],
+      [
+        '   Rate i obaveze bez ijednog prihoda',
+        s.coversAll ? 'plaćene do kraja roka' : formatMonths(s.monthsCovered),
+      ],
+      [
+        '   Na kraju, prema kešu',
+        difference === 0
+          ? 'isto'
+          : `${Math.abs(difference)} EUR ${difference > 0 ? 'više' : 'manje'}`,
+      ],
+    ];
+  });
+}
 
 function buildEarlyRepaymentRows({
   points,
@@ -807,6 +836,39 @@ export class ExportSimulationPdfHandler {
     }
 
     // --- KORAK 2B: MONTE CARLO I STRES TESTOVI (samo ako su sačuvani) ---
+    const crisisTest = monthly?.crisisTest;
+    if (crisisTest) {
+      // Redovi i grafikon ostaju na istoj strani.
+      drawTitle('AKO DOĐE KRIZA', 330);
+      this.pdf.drawRows(doc, buildCrisisRows(crisisTest));
+      this.pdf.drawLineChart(doc, {
+        caption: 'Vaš novac bez krize i u krizi kao 2008. (EUR)',
+        series: [
+          {
+            label: 'Bez krize',
+            color: PDF_CHART_COLORS.reference,
+            values: crisisTest.expectedMoneyByMonth,
+          },
+          {
+            label: 'U krizi',
+            color: PDF_CHART_COLORS.main,
+            values: crisisTest.scenarios[0].moneyByMonth,
+          },
+        ],
+        startLabel: 'Početak',
+        endLabel: formatMonths(crisisTest.expectedMoneyByMonth.length - 1),
+      });
+      this.pdf.drawNote(
+        doc,
+        `• Kriza počinje odmah posle kupovine, uz stvarna kretanja cena iz tih godina. Plan izdržava ako u najgorem mesecu novac plaća bar 6 meseci bez prihoda.${
+          crisisTest.usesSavings
+            ? ''
+            : ' Ušteđevina nije uneta, pa se računa samo novac koji ostaje posle učešća.'
+        }`,
+      );
+      doc.moveDown(0.6);
+    }
+
     const risk = simulation.result?.riskAnalysis;
     if (risk) {
       const mc = risk.monteCarlo;
