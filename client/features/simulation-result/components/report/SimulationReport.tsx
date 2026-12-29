@@ -1,11 +1,16 @@
 import type { CarBody } from "@/components/public/Car";
 import { getWealthTimeline, type ReportData } from "./report-data";
+import { BurdenSection } from "./BurdenSection";
+import { CashPriceSection } from "./CashPriceSection";
 import { CostComparison } from "./CostComparison";
 import { DetailedBreakdown } from "./DetailedBreakdown";
+import { EarlyRepaymentSection } from "./EarlyRepaymentSection";
 import { EndStateSection } from "./EndStateSection";
 import { InstallmentsSection } from "./InstallmentsSection";
 import { InvestmentSection } from "./InvestmentSection";
+import { OwnBusinessSection } from "./OwnBusinessSection";
 import { ReadinessSection } from "./ReadinessSection";
+import { RentalLimitSection } from "./RentalLimitSection";
 import {
   RecommendationsLoading,
   RecommendationsSection,
@@ -13,6 +18,8 @@ import {
 import { RiskSection } from "./RiskSection";
 import { SuitabilityCard } from "./SuitabilityCard";
 import { TaxShieldCard } from "./TaxShieldCard";
+import { VehicleDebtSection } from "./VehicleDebtSection";
+import { VehicleEarningsSection } from "./VehicleEarningsSection";
 import { VerdictCard } from "./VerdictCard";
 import { WaysSection, WaysSectionLoading } from "./WaysSection";
 
@@ -57,9 +64,36 @@ export function SimulationReport({
       {timeline && selfFunding && (
         <InstallmentsSection data={data} timeline={timeline} />
       )}
+      {timeline && data.vehicleDebt && (
+        <VehicleDebtSection debt={data.vehicleDebt} timeline={timeline} />
+      )}
+      {data.earlyRepayment && (
+        <EarlyRepaymentSection repayment={data.earlyRepayment} />
+      )}
       {isComparing && <WaysSectionLoading />}
       {comparison && (
         <WaysSection data={data} comparison={comparison} terms={data.terms} />
+      )}
+      {comparison?.cashPrice && (
+        <CashPriceSection
+          price={comparison.cashPrice}
+          isCompany={!!taxShield}
+        />
+      )}
+      {comparison?.rentalLimit && (
+        <RentalLimitSection
+          limit={comparison.rentalLimit}
+          isCompany={!!taxShield}
+        />
+      )}
+      {data.businessCase && (
+        <>
+          <OwnBusinessSection business={data.businessCase.ownBusiness} />
+          <VehicleEarningsSection
+            earnings={data.businessCase.vehicleEarnings}
+            isRental={!!tco?.vehicleReturned}
+          />
+        </>
       )}
       {isRecommending && <RecommendationsLoading />}
       {data.recommendations && (
@@ -72,6 +106,13 @@ export function SimulationReport({
       {investmentCosts && <InvestmentSection costs={investmentCosts} />}
       {suitability && (
         <SuitabilityCard suitability={suitability} terms={data.terms} />
+      )}
+      {suitability?.burden && tco && (
+        <BurdenSection
+          burden={suitability.burden}
+          months={tco.horizonMonths}
+          isSelfFunding={scenario === "self_funding"}
+        />
       )}
       {suitability?.readiness && (
         <ReadinessSection

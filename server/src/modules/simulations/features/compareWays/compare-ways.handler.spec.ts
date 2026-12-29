@@ -117,6 +117,7 @@ function setup(offers: Offer[], portfolioReturnPct = 8) {
     } as unknown as FindEligibleProductsForAssetHandler,
     financed,
     selfFunding,
+    portfolioReturn,
   );
   return { handler, financed, selfFunding };
 }
@@ -199,6 +200,89 @@ describe('CompareWaysHandler', () => {
     expect(rental.vehicleAtEnd).toBe(0);
     const totals = comparison?.ways.map(({ totalAtEnd }) => totalAtEnd) ?? [];
     expect(totals).toEqual([...totals].sort((a, b) => b - a));
+  });
+
+  it.each([SimulationTypeEnum.FINANCED, SimulationTypeEnum.SELF_FUNDING])(
+    '%s: zakup ispod granice je najbolji način, a iznad nje nije',
+    async (type) => {
+      const run = async (rate: number) => {
+        const comparison = await setup([
+          LOAN,
+          LEASE,
+          { ...RENTAL, rate },
+        ]).handler.execute({ ...input, simulationType: type }, 'u');
+        const limit = comparison?.rentalLimit;
+        if (!comparison || !limit?.maxRent || !limit.offerRent) {
+          throw new Error('Očekivana je granica.');
+        }
+        return { comparison, limit, maxRent: limit.maxRent };
+      };
+      for (const rate of [0, 3, 6, 12, 20]) {
+        const { comparison, limit, maxRent } = await run(rate);
+        const rental = byWay(comparison, 'operating_lease');
+        expect(limit.offerRent).toBe(rental.monthlyPayment);
+        // Blizu granice odlučuje zaokruživanje na ceo evro.
+        if (Math.abs(rental.monthlyPayment - maxRent) > 1) {
+          expect(comparison.ways[0].way === 'operating_lease').toBe(
+            rental.monthlyPayment < maxRent,
+          );
+        }
+        for (const { way, maxRent: own } of limit.byWay) {
+          if (own === null || Math.abs(rental.monthlyPayment - own) <= 1) {
+            continue;
+          }
+          expect(rental.totalAtEnd > byWay(comparison, way).totalAtEnd).toBe(
+            rental.monthlyPayment < own,
+          );
+        }
+      }
+    },
+  );
+
+  it('granica postoji i kada nema ponude za zakup', async () => {
+    const comparison = await setup([LOAN, LEASE]).handler.execute(input, 'u');
+    expect(comparison?.rentalLimit?.maxRent).toBeGreaterThan(0);
+    expect(comparison?.rentalLimit?.offerRent).toBeNull();
+    // Učešće od 6.000 € je oko 125 € mesečno na 48 meseci, i prinos na to.
+    const { maxRent = 0, maxRentWithoutDownPayment } =
+      comparison?.rentalLimit ?? {};
+    const difference = (maxRentWithoutDownPayment ?? 0) - (maxRent ?? 0);
+    expect(difference).toBeGreaterThan(115);
+    expect(difference).toBeLessThan(160);
+    expect(comparison?.rentalLimit?.byWay.map(({ way }) => way)).toEqual([
+      'cash',
+      'loan',
+      'financial_lease',
+    ]);
+  });
+
+  it.each([SimulationTypeEnum.FINANCED, SimulationTypeEnum.SELF_FUNDING])(
+    '%s: cena keša je ista razlika kao kod najbolje kupovine uz finansiranje',
+    async (type) => {
+      const comparison = await setup([LOAN, LEASE, RENTAL]).handler.execute(
+        { ...input, simulationType: type },
+        'u',
+      );
+      const cashPrice = comparison?.cashPrice;
+      expect(cashPrice?.way).toBe('financial_lease');
+      expect(cashPrice?.outcomes.map((o) => o.annualReturnPct)).toEqual([
+        8, 4, 0,
+      ]);
+      expect(
+        Math.abs(
+          (cashPrice?.outcomes[0].advantageVsCash ?? 0) -
+            byWay(comparison, 'financial_lease').advantageVsCash,
+        ),
+      ).toBeLessThan(0.5);
+    },
+  );
+
+  it('bez kredita i finansijskog lizinga nema cene keša', async () => {
+    const comparison = await setup([RENTAL]).handler.execute(
+      { ...input, financialProductId: 'rental' },
+      'u',
+    );
+    expect(comparison?.cashPrice).toBeNull();
   });
 
   it('uzima ponudu sa najnižom kamatom i obradom zajedno, a izabranu ne menja', async () => {

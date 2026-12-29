@@ -69,6 +69,20 @@ export type SimulationTaxShield =
 export type SuitabilityStatus =
   "ok" | "warning" | "not_recommended" | "unknown";
 
+/** Deo plate koji ide na ratu kroz godine; samo za fizička lica. */
+export interface InstallmentBurden {
+  monthlyIncome: number;
+  monthlyPayment: number;
+  /** Prva varijanta je uvek bez rasta plate, a druga prati cene. */
+  scenarios: { growthPct: number; yearlySharePct: number[] }[];
+  /** Samo uz promenljivu kamatu. */
+  rateRise: {
+    ratePp: number;
+    monthlyPayment: number;
+    sharePct: number;
+  } | null;
+}
+
 export interface SuitabilityAssessment {
   status: SuitabilityStatus;
   credit: {
@@ -91,6 +105,8 @@ export interface SuitabilityAssessment {
   warnings: string[];
   /** Starije simulacije ga nemaju. */
   readiness?: Readiness | null;
+  /** Isto. */
+  burden?: InstallmentBurden | null;
 }
 
 export interface Distribution {
@@ -161,6 +177,48 @@ export interface WealthTimelinePoint {
   remainingDebt: number;
 }
 
+/** Da li prodaja vozila pre kraja roka pokriva dug; kod zakupa je `null`. */
+export interface VehicleDebt {
+  /** Od ovog meseca do kraja; 0 je od početka. */
+  coveredFromMonth: number;
+  /** Isto, uz prodaju `saleDiscountPct` jeftinije od procene. */
+  cautiousCoveredFromMonth: number;
+  saleDiscountPct: number;
+  largestGap: { month: number; amount: number } | null;
+}
+
+/** Ishod kada se ceo dug vrati posle `month` plaćenih rata. */
+export interface RepaymentPoint {
+  month: number;
+  remainingDebt: number;
+  interestLeft: number;
+  fee: number;
+  feeRefund: number;
+  payNow: number;
+  saving: number;
+}
+
+/** Prevremena otplata i refinansiranje; kod zakupa je `null`. */
+export interface EarlyRepayment {
+  isCompany: boolean;
+  isVariable: boolean;
+  freeAmount: number | null;
+  points: RepaymentPoint[];
+  exampleMonth: number;
+  /** Prema ulaganju istog novca, na kraju roka. */
+  advantageVsInvesting: number;
+  refinancing: {
+    newLoanFee: number;
+    /** `null`: ne isplati se ni uz jednu kamatu. */
+    breakEvenRatePct: number | null;
+    variants: {
+      annualRatePct: number;
+      monthlyPayment: number;
+      saving: number;
+    }[];
+  };
+}
+
 export type FinancingWay =
   "cash" | "loan" | "financial_lease" | "operating_lease";
 
@@ -186,10 +244,74 @@ export interface ComparedWay {
 }
 
 /** Isto vozilo, učešće i rok na sve načine, od najboljeg krajnjeg stanja. */
+/** Do koje mesečne zakupnine se zakup isplati više od kupovine. */
+export interface RentalLimit {
+  /** `null`: kupovina je bolja uz svaku zakupninu. */
+  maxRent: number | null;
+  cautiousMaxRent: number | null;
+  downPaymentPct: number;
+  maxRentWithoutDownPayment: number | null;
+  byWay: { way: FinancingWay; maxRent: number | null }[];
+  servicesPerMonth: number;
+  offerRent: number | null;
+}
+
+/** Koliko keš košta ili štedi prema najboljoj ponudi uz koju vozilo ostaje vaše. */
+export interface CashPrice {
+  way: FinancingWay;
+  freedMoney: number;
+  financingCost: number;
+  /** Prvi ishod je uz očekivani prinos. */
+  outcomes: {
+    annualReturnPct: number;
+    extraEarnings: number;
+    advantageVsCash: number;
+  }[];
+  breakEvenReturnPct: number | null;
+}
+
+/** Novac firme uložen u sopstveni posao umesto u vozilo. */
+export interface OwnBusinessCase {
+  freedMoney: number;
+  breakEvenReturnPct: number | null;
+  outcomes: { annualReturnPct: number; advantageVsCash: number }[];
+  /** Samo kada je firma unela koliko posao donosi. */
+  own: {
+    annualReturnPct: number;
+    advantageVsCash: number;
+    cautiousAdvantageVsCash: number;
+  } | null;
+}
+
+export interface VehicleEarnings {
+  monthlyPayment: number;
+  servicesPerMonth: number;
+  requiredMonthlyIncome: number;
+  breakEvenMonthlyIncome: number | null;
+  /** Samo kada je firma unela zaradu vozila. */
+  own: {
+    monthlyIncome: number;
+    coveragePct: number;
+    monthlyDifference: number;
+    slowMonthlyDifference: number;
+    paybackMonth: number | null;
+    totalResult: number | null;
+  } | null;
+}
+
+export interface BusinessCase {
+  ownBusiness: OwnBusinessCase;
+  vehicleEarnings: VehicleEarnings;
+}
+
 export interface FinancingComparison {
   months: number;
   ways: ComparedWay[];
   unavailable: Array<{ way: FinancingWay; reason: string }>;
+  /** Starije simulacije ga nemaju. */
+  rentalLimit?: RentalLimit | null;
+  /** Isto. */
+  cashPrice?: CashPrice | null;
 }
 
 /** Ista ponuda uz drugo učešće ili rok. */
@@ -236,8 +358,12 @@ export interface SimulationInsights {
   /** Nema ga kod simulacija računatih pre uvođenja poreza i provizije. */
   investmentCosts?: InvestmentCosts | null;
   investmentTimeline?: WealthTimelinePoint[] | null;
+  vehicleDebt?: VehicleDebt | null;
+  earlyRepayment?: EarlyRepayment | null;
   tco?: SimulationTco | null;
   taxShield?: SimulationTaxShield | null;
   suitability?: SuitabilityAssessment | null;
   riskAnalysis?: SimulationRiskAnalysis | null;
+  /** Samo za firme. */
+  businessCase?: BusinessCase | null;
 }

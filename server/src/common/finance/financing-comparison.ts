@@ -1,4 +1,6 @@
 import { ProductType } from 'src/common/entities/financial-product.entity';
+import type { CashPrice } from './cash-price';
+import type { RentalLimit } from './rental-limit';
 import type { WealthTimelinePoint } from './wealth-timeline';
 
 /**
@@ -70,6 +72,10 @@ export interface FinancingComparison {
   /** Od onog sa kojim na kraju imate najviše. */
   ways: ComparedWay[];
   unavailable: Array<{ way: FinancingWay; reason: string }>;
+  /** Do koje zakupnine se zakup isplati; starije simulacije ga nemaju. */
+  rentalLimit?: RentalLimit | null;
+  /** Šta kupac za keš propušta ili štedi; starije simulacije ga nemaju. */
+  cashPrice?: CashPrice | null;
 }
 
 const round = (value: number) => Math.round(value * 100) / 100;
@@ -78,7 +84,10 @@ const round = (value: number) => Math.round(value * 100) / 100;
 export function compareWays(
   assetPrice: number,
   offers: ComparedOffer[],
-): Omit<FinancingComparison, 'unavailable'> | null {
+): Omit<
+  FinancingComparison,
+  'unavailable' | 'rentalLimit' | 'cashPrice'
+> | null {
   const chosen = offers.find(({ isChosen }) => isChosen);
   if (!chosen || chosen.end.vehicleValue === null) return null;
 

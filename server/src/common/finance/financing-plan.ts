@@ -4,7 +4,10 @@ import {
   netFutureValue,
   type InvestmentCostRates,
 } from './investment-account';
-import { calculateProductInstallment } from './product-installment';
+import {
+  calculateProductInstallment,
+  type ProductInstallment,
+} from './product-installment';
 import { runSelfFundingPath } from './self-funding-path';
 
 /**
@@ -25,6 +28,8 @@ export interface FinancingPlan {
   costs: InvestmentCostRates;
   /** Procenjena vrednost vozila posle `month` meseci. */
   vehicleValueAt: (month: number) => number | null;
+  /** Zadata zakupnina umesto izračunate; samo za zakup (`rental-limit.ts`). */
+  fixedPayment?: number;
 }
 
 export interface PlanFigures {
@@ -43,16 +48,33 @@ export interface PlanFigures {
 
 const toCents = (value: number) => Number(value.toFixed(2));
 
+/** Uz zadatu zakupninu vozilo se vraća po istoj proceni kao u ponudi. */
+function getInstallment(
+  plan: FinancingPlan,
+  principal: number,
+): ProductInstallment {
+  const residualValue = plan.vehicleValueAt(plan.months);
+  if (plan.fixedPayment === undefined) {
+    return calculateProductInstallment({
+      productType: plan.productType,
+      principal,
+      annualRatePct: plan.annualRatePct,
+      months: plan.months,
+      residualValue,
+    });
+  }
+  const returnedValue = residualValue ?? 0;
+  return {
+    monthlyPayment: plan.fixedPayment,
+    totalInterest: plan.fixedPayment * plan.months + returnedValue - principal,
+    returnedValue,
+  };
+}
+
 export function getPlanFigures(plan: FinancingPlan): PlanFigures {
   const downPayment = (plan.assetPrice * plan.downPaymentPct) / 100;
   const principal = plan.assetPrice - downPayment;
-  const installment = calculateProductInstallment({
-    productType: plan.productType,
-    principal,
-    annualRatePct: plan.annualRatePct,
-    months: plan.months,
-    residualValue: plan.vehicleValueAt(plan.months),
-  });
+  const installment = getInstallment(plan, principal);
   const monthlyPayment = toCents(installment.monthlyPayment);
   const processingFee = (principal * plan.processingFeePct) / 100;
   const reserve =

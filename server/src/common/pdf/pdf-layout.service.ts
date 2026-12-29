@@ -140,9 +140,14 @@ export class PdfLayoutService implements OnModuleInit {
     }
   }
 
-  drawSectionTitle(doc: PDFKit.PDFDocument, title: string): void {
+  /** `contentHeight` drži naslov na istoj strani sa sadržajem ispod njega. */
+  drawSectionTitle(
+    doc: PDFKit.PDFDocument,
+    title: string,
+    contentHeight = 0,
+  ): void {
     // Naslov ne sme da ostane na dnu strane bez prvog reda.
-    this.ensureSpace(doc, TITLE_WITH_ROW_HEIGHT);
+    this.ensureSpace(doc, TITLE_WITH_ROW_HEIGHT + contentHeight);
     this.font(doc, 'bold')
       .fontSize(9.5)
       .fillColor(COLORS.heading)

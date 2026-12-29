@@ -1,4 +1,5 @@
 import type { DebtFixes } from './debt-fixes';
+import type { InstallmentBurden } from './installment-burden';
 import { calculateDtiPercent } from './loan-math';
 import type { Readiness } from './readiness';
 
@@ -272,6 +273,8 @@ export interface SuitabilityAssessment {
   warnings: string[];
   /** Ocena spremnosti za zahtev; starije simulacije je nemaju. */
   readiness?: Readiness | null;
+  /** Udeo rate u plati kroz godine; nema ga za firme i starije simulacije. */
+  burden?: InstallmentBurden | null;
 }
 
 const fmt = (n: number) => n.toFixed(2);

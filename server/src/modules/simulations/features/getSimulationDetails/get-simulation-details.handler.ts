@@ -2,7 +2,12 @@ import { Injectable, ForbiddenException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Simulation } from '../../../../common/entities/simulation.entity';
-import { loadInvestmentTimeline } from '../investment-summary';
+import { isRental } from 'src/common/finance/product-installment';
+import {
+  buildVehicleDebt,
+  type VehicleDebt,
+} from 'src/common/finance/vehicle-debt';
+import { loadMonthlyDetails } from '../investment-summary';
 import { EntityNotFoundException } from 'src/common/exceptions/entity-not-found.exception';
 
 @Injectable()
@@ -41,11 +46,20 @@ export class GetSimulationDetailsHandler {
     userId: string,
   ): Promise<Simulation> {
     const simulation = await this.execute(simulationId, userId);
-    if (simulation.result) {
-      simulation.result.investmentTimeline = await loadInvestmentTimeline(
-        this.simulationRepo.manager,
-        simulation.result.id,
-      );
+    const { result } = simulation;
+    if (result) {
+      const { investmentTimeline: timeline, earlyRepayment } =
+        await loadMonthlyDetails(this.simulationRepo.manager, result.id);
+      result.investmentTimeline = timeline;
+      result.earlyRepayment = earlyRepayment;
+      // Ne čuva se: računa se iz stanja po mesecima.
+      const insight: { vehicleDebt: VehicleDebt | null } = {
+        vehicleDebt: buildVehicleDebt(
+          timeline,
+          isRental(simulation.product.product_type),
+        ),
+      };
+      Object.assign(result, insight);
     }
     return simulation;
   }

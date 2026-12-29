@@ -1,3 +1,4 @@
+import type { BusinessCase } from './business-case';
 import type { SuitabilityAssessment } from './suitability';
 import type { ScenarioKey, ScenarioTco } from './tco';
 import type { TaxSavings } from './tax-shield';
@@ -55,6 +56,8 @@ export interface SimulationInsights {
   /** null za fizička lica; za pravna lica objekat (uz `applicable: false` ako proizvod nema pravila). */
   taxShield: SimulationTaxShield | null;
   suitability: SuitabilityAssessment;
+  /** null za fizička lica. */
+  businessCase: BusinessCase | null;
 }
 
 /**

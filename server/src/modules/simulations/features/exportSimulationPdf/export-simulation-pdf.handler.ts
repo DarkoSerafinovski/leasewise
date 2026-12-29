@@ -15,8 +15,17 @@ import type {
   PlanVariant,
   Recommendations,
 } from 'src/common/finance/recommendations';
+import type { InstallmentBurden } from 'src/common/finance/installment-burden';
+import type { BusinessCase } from 'src/common/finance/business-case';
+import type { CashPrice } from 'src/common/finance/cash-price';
+import type { RentalLimit } from 'src/common/finance/rental-limit';
+import type { EarlyRepayment } from 'src/common/finance/early-repayment';
+import {
+  buildVehicleDebt,
+  type VehicleDebt,
+} from 'src/common/finance/vehicle-debt';
 import type { WealthTimelinePoint } from 'src/common/finance/wealth-timeline';
-import { loadInvestmentTimeline } from '../investment-summary';
+import { loadMonthlyDetails } from '../investment-summary';
 import {
   PDF_CHART_COLORS,
   PdfLayoutService,
@@ -71,6 +80,30 @@ function buildEndStateRows(
   ];
 }
 
+/** Od kada prodaja vozila pokriva dug. */
+function buildVehicleDebtRows(debt: VehicleDebt, lastMonth: number): PdfRow[] {
+  const from = (month: number) =>
+    month === 0
+      ? 'Od početka'
+      : month >= lastMonth
+        ? 'Tek na kraju roka'
+        : `Od ${month}. meseca`;
+  const { largestGap } = debt;
+  return [
+    ['Prodaja vozila pokriva dug', from(debt.coveredFromMonth)],
+    [
+      `Uz ${debt.saleDiscountPct}% nižu cenu od procene`,
+      from(debt.cautiousCoveredFromMonth),
+    ],
+    [
+      'Najveći manjak',
+      largestGap
+        ? `${Math.round(largestGap.amount).toLocaleString('sr-RS')} EUR (${largestGap.month === 0 ? 'na početku' : `${largestGap.month}. mesec`})`
+        : 'Nema ga',
+    ],
+  ];
+}
+
 const wayLabels: Record<FinancingWay, string> = {
   cash: 'Kupovina za keš',
   loan: 'Kredit',
@@ -100,6 +133,196 @@ function buildComparisonRows({
 
 const percent = (n: number) =>
   `${n.toLocaleString('sr-RS', { maximumFractionDigits: 2 })}%`;
+
+function buildEarlyRepaymentRows({
+  points,
+  exampleMonth,
+  advantageVsInvesting,
+  refinancing,
+}: EarlyRepayment): PdfRow[] {
+  const euros = (n: number) => `${Math.round(n).toLocaleString('sr-RS')} EUR`;
+  const point = points[exampleMonth];
+  const { breakEvenRatePct, variants } = refinancing;
+  return [
+    ['Dug se vraća posle', formatMonths(exampleMonth)],
+    ['Iznos za uplatu', euros(point.payNow)],
+    ['Kamata koja se ne plaća', euros(point.interestLeft)],
+    ['Naknada', euros(point.fee)],
+    ['Vraćeni deo obrade', euros(point.feeRefund)],
+    ['Ušteda', euros(point.saving)],
+    ['U odnosu na ulaganje istog novca', euros(advantageVsInvesting)],
+    [
+      'Refinansiranje se isplati uz kamatu do',
+      breakEvenRatePct === null ? 'Ne isplati se' : percent(breakEvenRatePct),
+    ],
+    ...(breakEvenRatePct === null ? [] : variants).map(
+      (item): PdfRow => [
+        `Nova kamata ${percent(item.annualRatePct)}`,
+        `rata ${euros(item.monthlyPayment)}, ušteda ${euros(item.saving)}`,
+      ],
+    ),
+  ];
+}
+
+const wholeEuros = (n: number) =>
+  `${Math.round(n).toLocaleString('sr-RS')} EUR`;
+
+function buildCashPriceRows(price: CashPrice): PdfRow[] {
+  return [
+    ['Poredi se sa', wayLabels[price.way]],
+    ['Uz keš odmah odlazi više za', wholeEuros(price.freedMoney)],
+    ['Kamata i obrada', wholeEuros(price.financingCost)],
+    ...price.outcomes.map(
+      ({ annualReturnPct, advantageVsCash }): PdfRow => [
+        `Ulaganje donosi ${percent(annualReturnPct)} godišnje`,
+        advantageVsCash > 0
+          ? `keš košta ${wholeEuros(advantageVsCash)}`
+          : `keš štedi ${wholeEuros(-advantageVsCash)}`,
+      ],
+    ),
+    [
+      'Keš je bolji dok ulaganje donosi manje od',
+      price.breakEvenReturnPct === null
+        ? 'uvek je bolji'
+        : percent(price.breakEvenReturnPct),
+    ],
+  ];
+}
+
+function buildOwnBusinessRows({
+  ownBusiness: { freedMoney, breakEvenReturnPct, outcomes, own },
+}: BusinessCase): PdfRow[] {
+  const outcome = (label: string, value: number): PdfRow => [
+    label,
+    value >= 0
+      ? `${wholeEuros(value)} bolje od keša`
+      : `${wholeEuros(-value)} lošije od keša`,
+  ];
+  return [
+    ['Novac koji ostaje firmi', wholeEuros(freedMoney)],
+    [
+      'Finansiranje je bolje kada posao donosi',
+      breakEvenReturnPct === null
+        ? 'Keš je uvek bolji'
+        : `preko ${percent(breakEvenReturnPct)} godišnje`,
+    ],
+    ...(own
+      ? [
+          outcome(
+            `Vaš posao, ${percent(own.annualReturnPct)}`,
+            own.advantageVsCash,
+          ),
+          outcome('Upola manja zarada', own.cautiousAdvantageVsCash),
+        ]
+      : []),
+    ...outcomes.map(({ annualReturnPct, advantageVsCash }) =>
+      outcome(`Posao donosi ${percent(annualReturnPct)}`, advantageVsCash),
+    ),
+  ];
+}
+
+function buildVehicleEarningsRows({
+  vehicleEarnings: { requiredMonthlyIncome, breakEvenMonthlyIncome, own },
+}: BusinessCase): PdfRow[] {
+  const difference = (value: number) =>
+    value >= 0
+      ? `ostaje ${wholeEuros(value)}`
+      : `doplata ${wholeEuros(-value)}`;
+  const rows: PdfRow[] = [
+    [
+      'Za ratu, servise i osiguranje potrebno mesečno',
+      wholeEuros(requiredMonthlyIncome),
+    ],
+  ];
+  if (breakEvenMonthlyIncome !== null) {
+    rows.push([
+      'Da na kraju nema gubitka, mesečno',
+      wholeEuros(breakEvenMonthlyIncome),
+    ]);
+  }
+  if (own) {
+    rows.push(
+      ['Mesečna zarada vozila', wholeEuros(own.monthlyIncome)],
+      ['Pokriven deo rate', percent(Math.round(own.coveragePct))],
+      ['Mesečno', difference(own.monthlyDifference)],
+      ['Mesečno, uz 20% manju zaradu', difference(own.slowMonthlyDifference)],
+      [
+        'Učešće i obrada su vraćeni',
+        own.paybackMonth === null
+          ? 'Ne do kraja roka'
+          : `${own.paybackMonth}. mesec`,
+      ],
+    );
+    if (own.totalResult !== null) {
+      rows.push(['Rezultat za ceo rok', wholeEuros(own.totalResult)]);
+    }
+  }
+  return rows;
+}
+
+function buildRentalLimitRows(limit: RentalLimit): PdfRow[] {
+  const euros = (n: number) => `${Math.round(n).toLocaleString('sr-RS')} EUR`;
+  const upTo = (rent: number | null) =>
+    rent === null ? 'Kupovina je uvek bolja' : `do ${euros(rent)} mesečno`;
+  return [
+    ['Zakup je bolji od svake kupovine', upTo(limit.maxRent)],
+    ...(limit.maxRent !== null && limit.servicesPerMonth > 0
+      ? [
+          [
+            'Isto, ako su u ceni servisi i osiguranje',
+            upTo(limit.maxRent + limit.servicesPerMonth),
+          ] as const,
+        ]
+      : []),
+    ...(limit.downPaymentPct > 0
+      ? [
+          [
+            'Isto, ako se za zakup ne daje učešće',
+            upTo(limit.maxRentWithoutDownPayment),
+          ] as const,
+        ]
+      : []),
+    ['Isto, uz upola manji prinos', upTo(limit.cautiousMaxRent)],
+    ...limit.byWay.map(
+      ({ way, maxRent }): PdfRow => [
+        `U odnosu na: ${wayLabels[way].toLowerCase()}`,
+        upTo(maxRent),
+      ],
+    ),
+    [
+      'Najpovoljnija ponuda za zakup',
+      limit.offerRent === null ? 'Nema ponude' : euros(limit.offerRent),
+    ],
+  ];
+}
+
+function buildBurdenRows({
+  monthlyPayment,
+  monthlyIncome,
+  scenarios,
+  rateRise,
+}: InstallmentBurden): PdfRow[] {
+  const share = (n: number) => percent(Math.round(n * 10) / 10);
+  return [
+    ['Rata / mesečna primanja', `${monthlyPayment} / ${monthlyIncome} EUR`],
+    ...scenarios.map(
+      ({ growthPct, yearlySharePct }): PdfRow => [
+        growthPct === 0
+          ? 'Plata se ne menja: prva / poslednja godina'
+          : `Plata raste ${percent(growthPct)} godišnje: prva / poslednja godina`,
+        `${share(yearlySharePct[0])} / ${share(yearlySharePct[yearlySharePct.length - 1])}`,
+      ],
+    ),
+    ...(rateRise
+      ? [
+          [
+            `Ako kamata poraste za ${rateRise.ratePp} p.p.`,
+            `rata ${rateRise.monthlyPayment} EUR, ${share(rateRise.sharePct)} plate`,
+          ] as const,
+        ]
+      : []),
+  ];
+}
 
 function buildRecommendationRows({
   requiredReturn,
@@ -208,8 +431,8 @@ export class ExportSimulationPdfHandler {
 
     // Sekcije koje simulacija nema se preskaču, pa se brojevi dodeljuju redom.
     let section = 0;
-    const drawTitle = (title: string) =>
-      this.pdf.drawSectionTitle(doc, `${++section}. ${title}`);
+    const drawTitle = (title: string, contentHeight?: number) =>
+      this.pdf.drawSectionTitle(doc, `${++section}. ${title}`, contentHeight);
 
     // --- OSNOVNI PODACI O INVESTICIJI ---
     const rawType = simulation.product?.product_type;
@@ -293,12 +516,13 @@ export class ExportSimulationPdfHandler {
     }
 
     // --- KOLIKO IMATE NA KRAJU (samo simulacije sa stanjem po mesecima) ---
-    const timeline = simulation.result
-      ? await loadInvestmentTimeline(
+    const monthly = simulation.result
+      ? await loadMonthlyDetails(
           this.simulationRepo.manager,
           simulation.result.id,
         )
       : null;
+    const timeline = monthly?.investmentTimeline;
     if (timeline?.length && typeof timeline[0].vehicleValue === 'number') {
       const isRental = simulation.result?.tco?.vehicleReturned === true;
       drawTitle('KOLIKO IMATE NA KRAJU');
@@ -328,6 +552,48 @@ export class ExportSimulationPdfHandler {
         startLabel: 'Početak',
         endLabel: formatMonths(timeline.length - 1),
       });
+
+      const debt = buildVehicleDebt(timeline, isRental);
+      if (debt) {
+        // Tri reda i grafikon ostaju na istoj strani.
+        drawTitle('AKO PRODATE VOZILO RANIJE', 210);
+        this.pdf.drawRows(doc, buildVehicleDebtRows(debt, timeline.length - 1));
+        this.pdf.drawLineChart(doc, {
+          caption: 'Procenjena vrednost vozila i preostali dug (EUR)',
+          series: [
+            {
+              label: 'Vozilo',
+              color: PDF_CHART_COLORS.main,
+              values: timeline.map((p) => p.vehicleValue ?? 0),
+            },
+            {
+              label: 'Preostali dug',
+              color: PDF_CHART_COLORS.reference,
+              values: timeline.map((p) => p.remainingDebt),
+            },
+          ],
+          startLabel: 'Početak',
+          endLabel: formatMonths(timeline.length - 1),
+        });
+        this.pdf.drawNote(
+          doc,
+          '• Bez naknade za prevremenu otplatu. Prodaju prvo dogovorite sa lizing kućom ili bankom.',
+        );
+        doc.moveDown(0.6);
+      }
+    }
+
+    const earlyRepayment = monthly?.earlyRepayment;
+    if (earlyRepayment) {
+      drawTitle('AKO VRATITE DUG PRE ROKA');
+      this.pdf.drawRows(doc, buildEarlyRepaymentRows(earlyRepayment));
+      this.pdf.drawNote(
+        doc,
+        earlyRepayment.isCompany
+          ? '• Naknadu za firme određuje ugovor. Računato je 3% preostalog duga, a najviše preostala kamata.'
+          : '• Naknada je najveća koju zakon dozvoljava i može da bude manja.',
+      );
+      doc.moveDown(0.6);
     }
 
     const comparison = simulation.result?.comparison;
@@ -337,6 +603,46 @@ export class ExportSimulationPdfHandler {
       this.pdf.drawNote(
         doc,
         '• Isto vozilo, učešće i rok. Iznos je ono što imate na kraju: vozilo (osim kod zakupa) i novac.',
+      );
+      doc.moveDown(0.6);
+    }
+
+    const cashPrice = comparison?.cashPrice;
+    if (cashPrice) {
+      drawTitle('KOLIKO KOŠTA SIGURNOST KEŠA');
+      this.pdf.drawRows(doc, buildCashPriceRows(cashPrice));
+      this.pdf.drawNote(
+        doc,
+        '• Kamata je siguran trošak, a zarada na ulaganju nije sigurna.',
+      );
+      doc.moveDown(0.6);
+    }
+
+    const rentalLimit = comparison?.rentalLimit;
+    if (rentalLimit) {
+      drawTitle('DO KOJE ZAKUPNINE SE ZAKUP ISPLATI');
+      this.pdf.drawRows(doc, buildRentalLimitRows(rentalLimit));
+      this.pdf.drawNote(
+        doc,
+        '• Isto vozilo, učešće, rok i portfolio. Na kraju zakupa vozilo se vraća, a kod kupovine ostaje.',
+      );
+      doc.moveDown(0.6);
+    }
+
+    const businessCase = simulation.result?.businessCase;
+    if (businessCase) {
+      drawTitle('AKO NOVAC ULOŽITE U SVOJ POSAO');
+      this.pdf.drawRows(doc, buildOwnBusinessRows(businessCase));
+      this.pdf.drawNote(
+        doc,
+        '• Zarada posla je pre poreza na dobit, a porez je uračunat u ishod. Za paušalce ovo nije tačno.',
+      );
+      doc.moveDown(0.6);
+      drawTitle('AKO VOZILO ZARAĐUJE');
+      this.pdf.drawRows(doc, buildVehicleEarningsRows(businessCase));
+      this.pdf.drawNote(
+        doc,
+        '• Zarada je posle goriva i plate vozača, a pre poreza. Vozilo koje radi brže gubi na vrednosti i češće ide na servis.',
       );
       doc.moveDown(0.6);
     }
@@ -464,6 +770,17 @@ export class ExportSimulationPdfHandler {
       }
     }
 
+    const burden = suitability?.burden;
+    if (burden) {
+      drawTitle('RATA I PLATA KROZ GODINE');
+      this.pdf.drawRows(doc, buildBurdenRows(burden));
+      this.pdf.drawNote(
+        doc,
+        '• Samo ova rata, bez ostalih obaveza. Rast plate je pretpostavka: 3% je cilj Narodne banke za rast cena.',
+      );
+      doc.moveDown(0.6);
+    }
+
     const readiness = suitability?.readiness;
     if (readiness) {
       drawTitle('KOLIKO STE SPREMNI ZA ZAHTEV');
@@ -475,10 +792,7 @@ export class ExportSimulationPdfHandler {
         ...readiness.items.map(
           ({ title, grade }): PdfRow => [title, grade ?? 'Nije uneto'],
         ),
-        [
-          'Prihod potvrđen dokumentom',
-          readiness.incomeVerified ? 'Da' : 'Ne',
-        ],
+        ['Prihod potvrđen dokumentom', readiness.incomeVerified ? 'Da' : 'Ne'],
       ]);
       for (const { title, fact, advice } of readiness.items) {
         this.pdf.drawNote(
