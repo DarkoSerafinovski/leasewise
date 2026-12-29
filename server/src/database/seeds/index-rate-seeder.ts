@@ -8,9 +8,9 @@ export default class IndexRateSeeder implements Seeder {
     const repository = dataSource.getRepository(IndexRate);
 
     const rates = [
-      { name: '3M EURIBOR', current_value: 3.25 },
-      { name: '6M EURIBOR', current_value: 3.45 },
-      { name: '12M EURIBOR', current_value: 3.65 },
+      { name: '3M EURIBOR', current_value: 2.939 },
+      { name: '6M EURIBOR', current_value: 3.162 },
+      { name: '12M EURIBOR', current_value: 3.352 },
       { name: 'Fiksna stopa', current_value: 0.0 },
     ];
 

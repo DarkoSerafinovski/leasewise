@@ -1,5 +1,5 @@
-import ProfileView from "@/features/profile/page/ProfileView";
+import DashboardView from "@/features/dashboard/page/DashboardView";
 
-export default function ProfilePage() {
-  return <ProfileView />;
+export default function DashboardPage() {
+  return <DashboardView />;
 }

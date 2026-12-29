@@ -3,6 +3,15 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { FinancialProduct } from 'src/common/entities/financial-product.entity';
 import { EntityNotFoundException } from 'src/common/exceptions/entity-not-found.exception';
 import { Repository } from 'typeorm';
+import { isRental } from 'src/common/finance/product-installment';
+import { calculateTaxShield } from 'src/common/finance/tax-shield';
+
+export interface TaxBenefitsInput {
+  assetPrice: number;
+  residualValue: number | null;
+  totalInterest: number;
+  annualRatePct: number;
+}
 
 @Injectable()
 export class CalculateTaxBenefitsHandler {
@@ -11,7 +20,7 @@ export class CalculateTaxBenefitsHandler {
     private readonly productRepo: Repository<FinancialProduct>,
   ) {}
 
-  async execute(productId: string, monthlyPayment: number) {
+  async execute(productId: string, input: TaxBenefitsInput) {
     const product = await this.productRepo.findOne({
       where: { id: productId },
       relations: ['tax_rules'],
@@ -25,25 +34,23 @@ export class CalculateTaxBenefitsHandler {
       throw new EntityNotFoundException('Poreska pravila');
     }
 
-    const { tax_rules } = product;
-    const corporateTaxRate = 0.15;
-
-    const vatSavings =
-      monthlyPayment * (Number(tax_rules.vat_deductible_pct) / 100);
-
-    const taxableExpense =
-      (monthlyPayment - vatSavings) *
-      (Number(tax_rules.expense_recognition_pct) / 100);
-
-    const incomeTaxSavings = taxableExpense * corporateTaxRate;
-
-    const totalMonthlySavings = vatSavings + incomeTaxSavings;
+    // Ista formula kao u simulaciji (common/finance/tax-shield.ts), bez troška obrade.
+    // Ovaj endpoint nema podatak o PDV statusu firme, pa pretpostavlja obveznika PDV-a.
+    const shield = calculateTaxShield({
+      ...input,
+      isRental: isRental(product.product_type),
+      processingFee: 0,
+      rules: product.tax_rules,
+      isVatPayer: true,
+    });
+    const round = (value: number) => Number(value.toFixed(2));
 
     return {
-      vatSavings: Number(vatSavings.toFixed(2)),
-      incomeTaxSavings: Number(incomeTaxSavings.toFixed(2)),
-      totalMonthlySavings: Number(totalMonthlySavings.toFixed(2)),
-      netMonthlyCost: Number((monthlyPayment - totalMonthlySavings).toFixed(2)),
+      cashTaxSavings: round(shield.cash.total),
+      financedTaxSavings: round(shield.financed.total),
+      savingsVsCash: round(shield.savingsVsCash),
+      financingCostAfterTax: round(shield.financingCostAfterTax),
+      afterTaxRatePct: round(shield.afterTaxRatePct),
     };
   }
 }

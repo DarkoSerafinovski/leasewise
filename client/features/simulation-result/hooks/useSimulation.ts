@@ -1,11 +1,7 @@
 import { useState } from "react";
-import {
-  CreateSimulationDto,
-  PaginationMeta,
-  SimulationItemResponse,
-  SimulationResultData,
-  SimulationsListResponse,
-} from "../types/Simulation";
+import { useQueryClient } from "@tanstack/react-query";
+import { CreateSimulationDto, SimulationResultData } from "../types/Simulation";
+import { queryKeys } from "@/lib/query-keys";
 import { api } from "@/lib/api";
 import axios from "axios";
 
@@ -23,11 +19,7 @@ export function useSimulation() {
     useState<SimulationResultData | null>(null);
   const [selfFundingResult, setSelfFundingResult] =
     useState<SimulationResultData | null>(null);
-  const [pagination, setPagination] = useState<PaginationMeta | null>(null);
-  const [simulations, setSimulations] = useState<SimulationItemResponse[]>([]);
-
-  const [currentSimulation, setCurrentSimulation] =
-    useState<SimulationItemResponse | null>(null);
+  const queryClient = useQueryClient();
 
   const runFinancedSimulation = async (dto: CreateSimulationDto) => {
     setLoading(true);
@@ -41,8 +33,6 @@ export function useSimulation() {
       setFinancedResult(json);
       return json;
     } catch (err: unknown) {
-      console.log(err);
-
       let errorMessage = "Došlo je do greške prilikom generisanja simulacije.";
 
       if (axios.isAxiosError(err)) {
@@ -80,8 +70,6 @@ export function useSimulation() {
       setSelfFundingResult(data);
       return data;
     } catch (err: unknown) {
-      console.log(err);
-
       let errorMessage = "Došlo je do greške prilikom generisanja simulacije.";
 
       if (axios.isAxiosError(err)) {
@@ -110,13 +98,15 @@ export function useSimulation() {
     setLoading(true);
     setError(null);
 
-    console.log(dto);
-
     try {
       const response = await api.post("/simulations/save", dto);
       const json = response.data;
 
       if (json.success) {
+        // Lista simulacija i dashboard se osvežavaju posle čuvanja.
+        await queryClient.invalidateQueries({
+          queryKey: queryKeys.simulations.all,
+        });
         return true;
       } else {
         throw new Error("Server nije uspeo da sačuva simulaciju.");
@@ -139,52 +129,6 @@ export function useSimulation() {
         errorMessage = err.message;
       }
 
-      setError(errorMessage);
-      return null;
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchUserSimulations = async () => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const response = await api.get("/simulations");
-      const json: SimulationsListResponse = response.data;
-
-      setSimulations(json.data);
-      setPagination(json.meta);
-      return json.data;
-    } catch (err: unknown) {
-      const errorMessage =
-        err instanceof Error
-          ? err.message
-          : "Došlo je do greške prilikom učitavanja simulacija.";
-      setError(errorMessage);
-      return [];
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchSimulationDetails = async (id: string) => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const response = await api.get(`/simulations/${id}`);
-
-      const data = response.data.data || response.data;
-
-      setCurrentSimulation(data);
-      return data;
-    } catch (err: unknown) {
-      const errorMessage =
-        err instanceof Error
-          ? err.message
-          : "Došlo je do greške prilikom učitavanja detalja simulacije.";
       setError(errorMessage);
       return null;
     } finally {
@@ -292,15 +236,10 @@ export function useSimulation() {
     runFinancedSimulation,
     runSelfFundingSimulation,
     saveSimulation,
-    fetchUserSimulations,
-    fetchSimulationDetails,
     exportSimulationPdf,
     exportAiSimulationPdf,
     financedResult,
     selfFundingResult,
-    simulations,
-    pagination,
-    currentSimulation,
     loading,
     isAiExporting,
     error,

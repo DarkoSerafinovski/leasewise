@@ -1,6 +1,7 @@
 import {
   Column,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   OneToMany,
@@ -19,6 +20,8 @@ export enum AssetType {
   PROPERTY = 'property',
 }
 
+@Index('IDX_assets_asset_type', ['asset_type'])
+@Index('IDX_assets_market_category_id', ['market_category_id'])
 @Entity('assets')
 export class Asset {
   @PrimaryGeneratedColumn('uuid')

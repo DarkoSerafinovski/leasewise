@@ -24,6 +24,7 @@ import { UpdateFullProductController } from './features/updateFullProduct/update
 import { UpdateFullProductHandler } from './features/updateFullProduct/update-full-product.handler';
 import { ToggleActiveStatusHandler } from './features/toggleActiveStatus/toggle-active-status.handler';
 import { ToggleActiveStatusController } from './features/toggleActiveStatus/toggle-active-status.controller';
+import { UserContextModule } from 'src/common/user-context/user-context.module';
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { ToggleActiveStatusController } from './features/toggleActiveStatus/togg
       Provider,
       Asset,
     ]),
+    UserContextModule,
   ],
   controllers: [
     CreateFullProductController,
@@ -58,6 +60,10 @@ import { ToggleActiveStatusController } from './features/toggleActiveStatus/togg
     UpdateFullProductHandler,
     ToggleActiveStatusHandler,
   ],
-  exports: [TypeOrmModule, CalculateAmortizationHandler],
+  exports: [
+    TypeOrmModule,
+    CalculateAmortizationHandler,
+    FindEligibleProductsForAssetHandler,
+  ],
 })
 export class FinancialProductsModule {}

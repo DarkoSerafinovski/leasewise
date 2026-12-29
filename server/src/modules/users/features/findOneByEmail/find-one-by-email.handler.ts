@@ -13,7 +13,13 @@ export class FindOneByEmailHandler {
   async execute(email: string): Promise<User | null> {
     return this.userRepo
       .createQueryBuilder('user')
-      .select(['user.id', 'user.email', 'user.password_hash', 'user.role'])
+      .select([
+        'user.id',
+        'user.email',
+        'user.password_hash',
+        'user.role',
+        'user.isActive',
+      ])
       .leftJoin('user.individualProfile', 'individualProfile')
       .addSelect([
         'individualProfile.first_name',

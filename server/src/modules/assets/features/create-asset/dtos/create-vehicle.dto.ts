@@ -1,5 +1,5 @@
-import { IsOptional, IsString, IsNumber } from 'class-validator';
-import { FuelType } from 'src/common/entities/vehicles.entity';
+import { IsEnum, IsOptional, IsString, IsNumber } from 'class-validator';
+import { BodyType, FuelType } from 'src/common/entities/vehicles.entity';
 
 export class CreateVehicleDto {
   @IsOptional()
@@ -17,4 +17,8 @@ export class CreateVehicleDto {
   @IsOptional()
   @IsString()
   fuel_type?: FuelType;
+
+  /** Obavezna: po njoj se vozilo crta i filtrira u katalogu. */
+  @IsEnum(BodyType, { message: 'Izaberite karoseriju vozila.' })
+  body_type!: BodyType;
 }

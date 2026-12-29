@@ -4,23 +4,26 @@ import {
   IsBoolean,
   IsNumber,
   IsDate,
-  Length,
+  Matches,
   Min,
   IsOptional,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { IsPib } from 'src/common/identifiers/pib';
 
 export class CreateBusinessProfileDto {
   @IsString()
   @IsNotEmpty({ message: 'Naziv kompanije je obavezan' })
   company_name!: string;
 
-  @IsString()
-  @Length(9, 9, { message: 'PIB mora imati tačno 9 cifara' })
+  @IsPib({
+    message:
+      'PIB nije ispravan. Ima 9 cifara, pa proverite da li je neka pogrešna.',
+  })
   pib!: string;
 
   @IsString()
-  @Length(8, 8, { message: 'Matični broj mora imati tačno 8 cifara' })
+  @Matches(/^\d{8}$/, { message: 'Matični broj mora imati tačno 8 cifara' })
   registration_number!: string;
 
   @IsNumber(

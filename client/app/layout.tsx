@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Onest } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
+import { QueryProvider } from "@/components/providers/QueryProvider";
+import { ToastProvider } from "@/components/providers/ToastProvider";
 import Navbar from "@/components/shared/Navbar";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 
-const inter = Inter({ subsets: ["latin"] });
+const onest = Onest({ subsets: ["latin", "latin-ext"] });
 export const metadata: Metadata = {
   title: "Leasewise | Pametna simulacija lizinga i investicija",
   description:
@@ -17,14 +20,23 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="sr">
+    // Klasu `dark` postavlja skripta pre hydration-a, pa <html> namerno
+    // odstupa od server HTML-a: suppressHydrationWarning važi samo za njega.
+    <html lang="sr" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body
-        className={`${inter.className} bg-slate-50 text-slate-900 min-h-screen antialiased`}
+        className={`${onest.className} bg-background text-foreground min-h-screen antialiased`}
       >
-        <AuthProvider>
-          <Navbar />
-          {children}
-        </AuthProvider>
+        <QueryProvider>
+          <AuthProvider>
+            <ToastProvider>
+              <Navbar />
+              {children}
+            </ToastProvider>
+          </AuthProvider>
+        </QueryProvider>
       </body>
     </html>
   );

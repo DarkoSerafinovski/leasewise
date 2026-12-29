@@ -35,27 +35,24 @@ export function BasicInfoSection({
 
   const productTypeOptions = [
     { value: "", label: "Izaberite tip", disabled: true },
-    { value: "FINANCIAL_LEASE", label: "Financial Lease" },
-    { value: "OPERATING_LEASE", label: "Operating Lease" },
-    { value: "CASH_LOAN", label: "Cash Loan" },
-    { value: "MORTGAGE", label: "Mortgage" },
+    { value: "FINANCIAL_LEASE", label: "Finansijski lizing" },
+    { value: "OPERATING_LEASE", label: "Operativni lizing" },
+    { value: "CASH_LOAN", label: "Keš kredit" },
   ];
 
+  // Obračuni ne preračunavaju valute, pa su svi iznosi u evrima.
   const currencyOptions = [
     { value: "", label: "Izaberite valutu", disabled: true },
     { value: "EUR", label: "EUR" },
-    { value: "RSD", label: "RSD" },
-    { value: "USD", label: "USD" },
-    { value: "CHF", label: "CHF" },
   ];
 
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5 shadow-sm text-slate-900">
+    <div className="border-t-2 border-foreground pt-5 space-y-5">
       <div>
-        <h2 className="text-lg font-bold text-slate-900">
+        <h2 className="text-2xl font-extrabold tracking-tight">
           Osnovne informacije
         </h2>
-        <p className="text-xs text-slate-600 mt-1">
+        <p className="mt-1 text-subtle">
           Definišite osnovne parametre, provajdera i tip finansijskog proizvoda.
         </p>
       </div>

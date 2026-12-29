@@ -1,10 +1,43 @@
+import { formatMonths } from 'src/common/text/months';
+import { describeDebtFixes } from 'src/common/finance/debt-fixes';
+import { toDscr } from 'src/common/finance/suitability';
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Simulation } from '../../../../common/entities/simulation.entity';
-import PDFDocument from 'pdfkit';
 import { AssetType } from 'src/common/entities/asset.entity';
 import { EntityNotFoundException } from 'src/common/exceptions/entity-not-found.exception';
+import type {
+  FinancingComparison,
+  FinancingWay,
+} from 'src/common/finance/financing-comparison';
+import type {
+  PlanVariant,
+  Recommendations,
+} from 'src/common/finance/recommendations';
+import type { WealthTimelinePoint } from 'src/common/finance/wealth-timeline';
+import { loadInvestmentTimeline } from '../investment-summary';
+import {
+  PDF_CHART_COLORS,
+  PdfLayoutService,
+  type PdfRow,
+} from 'src/common/pdf/pdf-layout.service';
+
+const scenarioLabels: Record<string, string> = {
+  cash: 'Kupovina za keš',
+  financed: 'Finansiranje',
+  self_funding: 'Self-funding',
+};
+
+const suitabilityLabels: Record<string, string> = {
+  ok: 'U skladu sa profilom i kreditnom sposobnošću',
+  warning: 'Uz upozorenja',
+  not_recommended: 'Ne preporučuje se',
+  unknown: 'Nema dovoljno podataka',
+};
+
+const eur = (n: number | null | undefined) =>
+  n === null || n === undefined ? 'N/A' : `${n} EUR`;
 
 const productTypeLabels: Record<string, string> = {
   OPERATING_LEASE: 'Operativni lizing',
@@ -13,11 +46,129 @@ const productTypeLabels: Record<string, string> = {
   MORTGAGE: 'Stambeni kredit (Hipoteka)',
 };
 
+/** Redovi „keš / finansiranje“: šta svaki kupac ima na kraju. */
+function buildEndStateRows(
+  timeline: WealthTimelinePoint[],
+  isRental: boolean,
+): PdfRow[] {
+  const rounded = (n: number) => Math.round(n).toLocaleString('sr-RS');
+  const pair = (cash: number, financed: number) =>
+    `${rounded(cash)} / ${rounded(financed)} EUR`;
+  const end = timeline[timeline.length - 1];
+  const vehicle = end.vehicleValue ?? 0;
+  const financedVehicle = isRental ? 0 : vehicle;
+  return [
+    ['Vrednost vozila: keš / finansiranje', pair(vehicle, financedVehicle)],
+    ['Novac: keš / finansiranje', pair(end.cashBuyerMoney, end.financedMoney)],
+    [
+      'Ukupno: keš / finansiranje',
+      pair(vehicle + end.cashBuyerMoney, financedVehicle + end.financedMoney),
+    ],
+    [
+      'Finansiranje prema kešu, posle troška obrade',
+      `${rounded(financedVehicle + end.financedMoney - vehicle - end.cashBuyerMoney)} EUR`,
+    ],
+  ];
+}
+
+const wayLabels: Record<FinancingWay, string> = {
+  cash: 'Kupovina za keš',
+  loan: 'Kredit',
+  financial_lease: 'Finansijski lizing',
+  operating_lease: 'Operativni lizing',
+};
+
+function buildComparisonRows({
+  ways,
+  unavailable,
+}: FinancingComparison): PdfRow[] {
+  const rounded = (n: number) => Math.round(n).toLocaleString('sr-RS');
+  return [
+    ...ways.map((item): PdfRow => {
+      const provider = item.providerName ? `, ${item.providerName}` : '';
+      const chosen = item.isChosen ? ' (vaš izbor)' : '';
+      const payment =
+        item.way === 'cash' ? '' : `, rata ${rounded(item.monthlyPayment)} EUR`;
+      return [
+        `${wayLabels[item.way]}${provider}${chosen}`,
+        `${rounded(item.totalAtEnd)} EUR${payment}`,
+      ];
+    }),
+    ...unavailable.map(({ way, reason }): PdfRow => [wayLabels[way], reason]),
+  ];
+}
+
+const percent = (n: number) =>
+  `${n.toLocaleString('sr-RS', { maximumFractionDigits: 2 })}%`;
+
+function buildRecommendationRows({
+  requiredReturn,
+  downPayments,
+  terms,
+  remedies,
+}: Recommendations): PdfRow[] {
+  const euros = (n: number) => `${Math.round(n).toLocaleString('sr-RS')} EUR`;
+  const describe = (item: PlanVariant) =>
+    [
+      `rata ${euros(item.monthlyPayment)}`,
+      `${euros(item.advantageVsCash)} / ${euros(item.cautiousAdvantageVsCash)}`,
+      ...(item.successProbabilityPct === null
+        ? []
+        : [`uspeh ${percent(Math.round(item.successProbabilityPct))}`]),
+    ].join(', ');
+  const chosen = (item: PlanVariant) => (item.isChosen ? ' (vaš izbor)' : '');
+  const required = (pct: number | null) =>
+    pct === null ? 'nije dostižan' : `${percent(pct)} godišnje`;
+
+  const rows: PdfRow[] = [
+    ['Prinos da bude kao keš', required(requiredReturn.beatCashPct)],
+  ];
+  // Bez verovatnoće nema self-fundinga, pa ni rata koje plaća portfolio.
+  if (downPayments.some((item) => item.successProbabilityPct !== null)) {
+    rows.push([
+      'Prinos da portfolio plati sve rate',
+      required(requiredReturn.payInstallmentsPct),
+    ]);
+  }
+  downPayments.forEach((item) =>
+    rows.push([
+      `Učešće ${percent(item.downPaymentPct)}${chosen(item)}`,
+      describe(item),
+    ]),
+  );
+  terms.variants.forEach((item) =>
+    rows.push([
+      `Rok ${formatMonths(item.months)}${chosen(item)}`,
+      describe(item),
+    ]),
+  );
+  if (remedies) {
+    const goal = `Za uspeh od ${remedies.targetSuccessPct}%`;
+    if (remedies.extraCapital !== null) {
+      rows.push([`${goal}: uložiti još`, euros(remedies.extraCapital)]);
+    }
+    if (remedies.monthlyContribution !== null) {
+      rows.push([
+        `${goal}: ili dodavati mesečno`,
+        euros(remedies.monthlyContribution),
+      ]);
+    }
+    if (remedies.maxAnnualRatePct !== null) {
+      rows.push([
+        `${goal}: ili kamata najviše`,
+        percent(remedies.maxAnnualRatePct),
+      ]);
+    }
+  }
+  return rows;
+}
+
 @Injectable()
 export class ExportSimulationPdfHandler {
   constructor(
     @InjectRepository(Simulation)
     private readonly simulationRepo: Repository<Simulation>,
+    private readonly pdf: PdfLayoutService,
   ) {}
 
   async execute(
@@ -48,198 +199,357 @@ export class ExportSimulationPdfHandler {
       ? `${customFilename}.pdf`
       : `Simulacija_${simulation.asset?.name || 'Investicija'}_${simulationId.slice(0, 8)}.pdf`;
 
-    // Podešavanje PDF dokumenta
-    const doc = new PDFDocument({
-      margin: 30,
-      size: 'A4',
-      bufferPages: true,
-    });
-
-    const pageWidth = doc.page.width - 60; // 30 leva + 30 desna margina
-
-    const drawRow = (label: string, value: string, isAlternate = false) => {
-      const currentY = doc.y;
-
-      if (isAlternate) {
-        doc.rect(30, currentY - 1, pageWidth, 13).fill('#F8FAFC');
-      }
-
-      doc
-        .fontSize(8)
-        .fillColor('#475569')
-        .font('Helvetica')
-        .text(label, 35, currentY, { width: 260 });
-      doc
-        .fontSize(8)
-        .fillColor('#0F172A')
-        .font('Helvetica-Bold')
-        .text(value, 300, currentY, { width: 250, align: 'right' });
-      doc.font('Helvetica');
-      doc.moveDown(0.55);
-    };
-
-    // --- ZAGLAVLJE ---
-    doc.rect(30, 30, pageWidth, 35).fill('#0F172A');
-    doc
-      .fillColor('#FFFFFF')
-      .fontSize(13)
-      .font('Helvetica-Bold')
-      .text('LEASEWISE', 45, 41);
-    doc
-      .fontSize(8)
-      .font('Helvetica')
-      .text('FINANSIJSKI IZVESTAJ SIMULACIJE', 45, 53, {
-        align: 'right',
-        width: pageWidth - 30,
-      });
-    doc.moveDown(1.5);
-
-    // --- META PODACI ---
-    doc.fontSize(7.5).fillColor('#64748B');
-    doc.text(
-      `DATUM KREIRANJA: ${new Date(simulation.createdAt).toLocaleString()}`,
-      30,
-      doc.y,
-      { align: 'right' },
+    const doc = this.pdf.createDocument();
+    this.pdf.drawHeader(doc, 'Finansijski izveštaj simulacije');
+    this.pdf.drawMeta(
+      doc,
+      `DATUM KREIRANJA: ${new Date(simulation.createdAt).toLocaleString('sr-RS')}`,
     );
-    doc.moveDown(0.6);
 
-    // --- SEKCIJA 1: OSNOVNI PODACI O INVESTICIJI ---
-    doc
-      .fontSize(9.5)
-      .font('Helvetica-Bold')
-      .fillColor('#1E293B')
-      .text('1. OSNOVNI PODACI O INVESTICIJI');
-    doc.moveDown(0.3);
+    // Sekcije koje simulacija nema se preskaču, pa se brojevi dodeljuju redom.
+    let section = 0;
+    const drawTitle = (title: string) =>
+      this.pdf.drawSectionTitle(doc, `${++section}. ${title}`);
 
-    drawRow('Tip simulacije', simulation.simulationType.toUpperCase(), false);
-    drawRow('Naziv imovine / sredstva', simulation.asset?.name || 'N/A', true);
-    drawRow(
-      'Tip imovine',
-      simulation.asset?.asset_type === AssetType.VEHICLE
-        ? 'Vozilo'
-        : 'Nekretnina',
-      false,
-    );
-    drawRow(
-      'Osnovna cena imovine',
-      `${simulation.asset?.base_price || '0'} ${simulation.asset?.currency || 'EUR'}`,
-      true,
-    );
+    // --- OSNOVNI PODACI O INVESTICIJI ---
     const rawType = simulation.product?.product_type;
     const displayType =
       (rawType && productTypeLabels[rawType]) || rawType || 'N/A';
 
-    drawRow('Finansijski proizvod', displayType, false);
-    drawRow('Izabrani portfolio', simulation.portfolio?.name || 'N/A', true);
-    drawRow('Procenat ucesca', `${simulation.down_payment_pct}%`, false);
-    drawRow('Rok otplate', `${simulation.loanTermMonths} meseci`, true);
-    doc.moveDown(0.5);
+    drawTitle('OSNOVNI PODACI O INVESTICIJI');
+    this.pdf.drawRows(doc, [
+      ['Tip simulacije', simulation.simulationType.toUpperCase()],
+      ['Naziv imovine / sredstva', simulation.asset?.name || 'N/A'],
+      [
+        'Tip imovine',
+        simulation.asset?.asset_type === AssetType.VEHICLE
+          ? 'Vozilo'
+          : 'Nekretnina',
+      ],
+      [
+        'Osnovna cena imovine',
+        `${simulation.asset?.base_price || '0'} ${simulation.asset?.currency || 'EUR'}`,
+      ],
+      ['Finansijski proizvod', displayType],
+      ['Izabrani portfolio', simulation.portfolio?.name || 'N/A'],
+      ['Procenat učešća', `${simulation.down_payment_pct}%`],
+      ['Rok otplate', formatMonths(simulation.loanTermMonths)],
+    ]);
 
-    // --- SEKCIJA 2: FINANSIJSKI REZULTATI ---
+    // --- FINANSIJSKI REZULTATI ---
     if (simulation.result) {
       const res = simulation.result;
-
-      doc
-        .fontSize(9.5)
-        .font('Helvetica-Bold')
-        .fillColor('#1E293B')
-        .text('2. FINANSIJSKI REZULTATI I ANALIZA');
-      doc.moveDown(0.3);
-
-      drawRow('Mesecna rata', `${res.monthlyPayment} EUR`, false);
-      drawRow('Ukupno ucesce', `${res.totalDownPayment} EUR`, true);
-      drawRow(
-        'Ukupno uplaceno ratama',
-        `${res.totalInstallmentsPaid} EUR`,
-        false,
-      );
-      drawRow('Ukupna kamata banci', `${res.totalInterest} EUR`, true);
-      drawRow(
-        'Ukupno placeno banci (ucesce + rate)',
-        `${res.totalPaidToBank} EUR`,
-        false,
-      );
-      drawRow('Ukupan izdatak iz dzepa', `${res.totalOutOfPocket} EUR`, true);
-      drawRow(
-        'Pokriveno iz investicija',
-        `${res.totalFromInvestments} EUR`,
-        false,
-      );
-      drawRow(
-        'Pocetno ulozeno u portfolio',
-        `${res.initialPortfolioValue} EUR`,
-        true,
-      );
-      drawRow(
-        'Konacna vrednost portfolija',
-        `${res.finalPortfolioValue} EUR`,
-        false,
-      );
-      drawRow(
-        'Ostvareni profit portfolija',
-        `${res.portfolioProfit} EUR`,
-        true,
-      );
-      drawRow('Neto finansijska korist', `${res.netBenefit} EUR`, false);
-
-      doc.moveDown(0.5);
+      const isRental = res.tco?.vehicleReturned === true;
+      const lender = isRental ? 'lizing kući' : 'banci';
+      const rows: PdfRow[] = [
+        ['Mesečna rata', `${res.monthlyPayment} EUR`],
+        ['Ukupno učešće', `${res.totalDownPayment} EUR`],
+        ['Ukupno uplaćeno ratama', `${res.totalInstallmentsPaid} EUR`],
+        [`Ukupna kamata ${lender}`, `${res.totalInterest} EUR`],
+        [
+          `Ukupno plaćeno ${lender} (učešće + rate)`,
+          `${res.totalPaidToBank} EUR`,
+        ],
+        ['Ukupan izdatak iz džepa', `${res.totalOutOfPocket} EUR`],
+        ['Pokriveno iz investicija', `${res.totalFromInvestments} EUR`],
+        ['Početno uloženo u portfolio', `${res.initialPortfolioValue} EUR`],
+        ...(res.investmentCosts
+          ? ([
+              [
+                'Zarada pre poreza i provizije',
+                eur(res.investmentCosts.grossProfit),
+              ],
+              [
+                `Porez na zaradu (${res.investmentCosts.taxPct}%)`,
+                eur(res.investmentCosts.tax),
+              ],
+              [
+                `Provizija (${res.investmentCosts.transactionFeePct}%)`,
+                eur(res.investmentCosts.fees),
+              ],
+              [
+                'Zarada posle poreza i provizije',
+                eur(res.investmentCosts.netProfit),
+              ],
+              [
+                'Portfolio na kraju, posle prodaje',
+                `${res.finalPortfolioValue} EUR`,
+              ],
+            ] satisfies PdfRow[])
+          : ([
+              ['Konačna vrednost portfolija', `${res.finalPortfolioValue} EUR`],
+              [
+                'Profit portfolija (bez poreza i provizije)',
+                `${res.portfolioProfit} EUR`,
+              ],
+            ] satisfies PdfRow[])),
+        ['Neto finansijska korist', `${res.netBenefit} EUR`],
+      ];
+      if (isRental) {
+        rows.push(['Vozilo na kraju zakupa', 'Vraća se lizing kući']);
+      }
+      drawTitle('FINANSIJSKI REZULTATI I ANALIZA');
+      this.pdf.drawRows(doc, rows);
     }
 
-    // --- SEKCIJA 3: SELF-FUNDING PROGRAM DETALJI ---
+    // --- KOLIKO IMATE NA KRAJU (samo simulacije sa stanjem po mesecima) ---
+    const timeline = simulation.result
+      ? await loadInvestmentTimeline(
+          this.simulationRepo.manager,
+          simulation.result.id,
+        )
+      : null;
+    if (timeline?.length && typeof timeline[0].vehicleValue === 'number') {
+      const isRental = simulation.result?.tco?.vehicleReturned === true;
+      drawTitle('KOLIKO IMATE NA KRAJU');
+      this.pdf.drawRows(doc, buildEndStateRows(timeline, isRental));
+      this.pdf.drawLineChart(doc, {
+        caption:
+          'Vozilo i novac zajedno, umanjeni za preostali dug, od početka do kraja roka (EUR)',
+        series: [
+          {
+            label: 'Kupovina za keš',
+            color: PDF_CHART_COLORS.reference,
+            values: timeline.map(
+              (p) => (p.vehicleValue ?? 0) + p.cashBuyerMoney,
+            ),
+          },
+          {
+            label: scenarioLabels[simulation.simulationType] ?? 'Finansiranje',
+            color: PDF_CHART_COLORS.main,
+            values: timeline.map(
+              (p) =>
+                (isRental ? 0 : (p.vehicleValue ?? 0)) +
+                p.financedMoney -
+                p.remainingDebt,
+            ),
+          },
+        ],
+        startLabel: 'Početak',
+        endLabel: formatMonths(timeline.length - 1),
+      });
+    }
+
+    const comparison = simulation.result?.comparison;
+    if (comparison) {
+      drawTitle('SVI NAČINI UPOREDO');
+      this.pdf.drawRows(doc, buildComparisonRows(comparison));
+      this.pdf.drawNote(
+        doc,
+        '• Isto vozilo, učešće i rok. Iznos je ono što imate na kraju: vozilo (osim kod zakupa) i novac.',
+      );
+      doc.moveDown(0.6);
+    }
+
+    const recommendations = simulation.result?.recommendations;
+    if (recommendations) {
+      drawTitle('PREPORUKE');
+      this.pdf.drawRows(doc, buildRecommendationRows(recommendations));
+      this.pdf.drawNote(
+        doc,
+        `• Prvi iznos je razlika prema kešu uz očekivani prinos od ${percent(recommendations.expectedReturnPct)}, a drugi uz upola manji.`,
+      );
+      const { comparedAtMonth } = recommendations.terms;
+      if (comparedAtMonth !== null) {
+        this.pdf.drawNote(
+          doc,
+          `• Rokovi su upoređeni istog dana, posle ${formatMonths(comparedAtMonth)}, pa se iznos za vaš izbor razlikuje od onog kod učešća.`,
+        );
+      }
+      doc.moveDown(0.6);
+    }
+
+    // --- SELF-FUNDING PROGRAM DETALJI ---
     if (simulation.selfFundingProgram) {
       const sf = simulation.selfFundingProgram;
-
-      doc
-        .fontSize(9.5)
-        .font('Helvetica-Bold')
-        .fillColor('#1E293B')
-        .text('3. SELF-FUNDING PROGRAM - DETALJI');
-      doc.moveDown(0.3);
-
-      drawRow('Korisceni mesecni bafer', `${sf.bufferMonths} meseci`, false);
-      drawRow('Vrednost pocetnog bafera', `${sf.bufferValue} EUR`, true);
-      drawRow(
-        'Potpuno samoodrziv (Self-Sustained)',
-        sf.isFullySelfSustained ? 'DA' : 'NE',
-        false,
-      );
-      drawRow(
-        'Mesec praznjenja portfolija',
-        sf.depletedMonth ? `${sf.depletedMonth}. mesec` : 'Nije se ispraznio',
-        true,
-      );
-
-      doc.moveDown(0.5);
+      drawTitle('SELF-FUNDING PROGRAM - DETALJI');
+      this.pdf.drawRows(doc, [
+        ['Korišćeni mesečni bafer', formatMonths(sf.bufferMonths)],
+        ['Vrednost početnog bafera', `${sf.bufferValue} EUR`],
+        [
+          'Potpuno samoodrživ (Self-Sustained)',
+          sf.isFullySelfSustained ? 'DA' : 'NE',
+        ],
+        [
+          'Mesec pražnjenja portfolija',
+          sf.depletedMonth ? `${sf.depletedMonth}. mesec` : 'Nije se ispraznio',
+        ],
+      ]);
     }
 
-    // --- ZKLJUČAK / PORUKA ---
+    // --- KORAK 2A: TCO, POREZI, PODOBNOST (samo za simulacije koje ih imaju) ---
+    const tco = simulation.result?.tco;
+    if (tco) {
+      const rows: PdfRow[] = [
+        ['Period poređenja', formatMonths(tco.horizonMonths)],
+        ['Mesečni trošak držanja', eur(tco.monthlyHoldingCost)],
+        ['Ukupni troškovi držanja', eur(tco.totalOperatingCosts)],
+        ['Rezidualna vrednost na kraju perioda', eur(tco.residualValue)],
+        ['Gubitak vrednosti (amortizacija)', eur(tco.depreciation)],
+        ['Trošak obrade kredita', eur(tco.processingFee)],
+      ];
+      for (const [key, sc] of Object.entries(tco.scenarios)) {
+        if (!sc) continue;
+        const label = scenarioLabels[key] ?? key;
+        rows.push([`TCO: ${label}`, eur(sc.totalCostOfOwnership)]);
+        rows.push([`Ekonomski trošak: ${label}`, eur(sc.economicCost)]);
+      }
+      rows.push([
+        'Najpovoljniji scenario',
+        scenarioLabels[tco.cheapestScenario] ?? tco.cheapestScenario,
+      ]);
+      drawTitle('UKUPNI TROŠAK VLASNIŠTVA (TCO)');
+      this.pdf.drawRows(doc, rows);
+    }
+
+    const tax = simulation.result?.taxShield;
+    if (tax) {
+      drawTitle('PORESKA UŠTEDA (PRAVNO LICE)');
+      this.pdf.drawRows(
+        doc,
+        tax.applicable
+          ? [
+              ['U sistemu PDV-a', tax.isVatPayer ? 'DA' : 'NE'],
+              ...(tax.vehicleValueIncluded
+                ? ([
+                    ['Ušteda poreza pri kupovini za keš', eur(tax.cash?.total)],
+                    ['Ušteda poreza uz finansiranje', eur(tax.financed?.total)],
+                  ] satisfies PdfRow[])
+                : []),
+              ['Razlika u odnosu na keš', eur(tax.savingsVsCash)],
+              ['Kamata i obrada pre poreza', eur(tax.financingCost)],
+              ['Kamata i obrada posle poreza', eur(tax.financingCostAfterTax)],
+              [
+                'Godišnja kamata pre / posle poreza',
+                `${tax.annualRatePct}% / ${tax.afterTaxRatePct}%`,
+              ],
+            ]
+          : [['Poreska ušteda', tax.reason ?? 'Nije primenljiva']],
+      );
+    }
+
+    const suitability = simulation.result?.suitability;
+    if (suitability) {
+      drawTitle('PODOBNOST I PROFIL RIZIKA');
+      this.pdf.drawRows(doc, [
+        ['Ocena', suitabilityLabels[suitability.status] ?? suitability.status],
+        [
+          suitability.credit.minDscr
+            ? 'Pokrivenost rata (DSCR) / potrebno'
+            : 'Procenjeni DTI / limit',
+          suitability.credit.projectedDtiPct === null
+            ? 'N/A'
+            : suitability.credit.minDscr
+              ? `${suitability.credit.dscr?.toFixed(2)} / ${suitability.credit.minDscr.toFixed(2)}`
+              : `${suitability.credit.projectedDtiPct.toFixed(2)}% / ${suitability.credit.maxDtiAllowedPct.toFixed(2)}%`,
+        ],
+        [
+          'Profil rizika',
+          suitability.investment.profile?.riskToleranceName ?? 'Nije popunjen',
+        ],
+      ]);
+      for (const warning of suitability.warnings) {
+        this.pdf.drawNote(doc, `• ${warning}`);
+      }
+      const { fixes } = suitability.credit;
+      const suggestions = fixes ? describeDebtFixes(fixes) : [];
+      if (fixes && suggestions.length > 0) {
+        this.pdf.drawNote(
+          doc,
+          `Da ${suitability.credit.minDscr ? `zarada pokrije sve rate ${toDscr(fixes.targetDtiPct)} puta` : `sve rate budu do ${fixes.targetDtiPct}% prihoda`}, dovoljno je jedno od ovoga:`,
+        );
+        for (const suggestion of suggestions) {
+          this.pdf.drawNote(doc, `• ${suggestion}`);
+        }
+      }
+    }
+
+    const readiness = suitability?.readiness;
+    if (readiness) {
+      drawTitle('KOLIKO STE SPREMNI ZA ZAHTEV');
+      this.pdf.drawRows(doc, [
+        [
+          readiness.isPartial ? 'Ocena (nepotpuni podaci)' : 'Ocena',
+          readiness.overall,
+        ],
+        ...readiness.items.map(
+          ({ title, grade }): PdfRow => [title, grade ?? 'Nije uneto'],
+        ),
+        [
+          'Prihod potvrđen dokumentom',
+          readiness.incomeVerified ? 'Da' : 'Ne',
+        ],
+      ]);
+      for (const { title, fact, advice } of readiness.items) {
+        this.pdf.drawNote(
+          doc,
+          `• ${title}: ${fact}${advice ? ` ${advice.text}` : ''}`,
+        );
+      }
+      this.pdf.drawNote(
+        doc,
+        'Ocena je savet po našim pravilima. Nije kreditni rejting i ne znači da će zahtev biti odobren.',
+      );
+    }
+
+    // --- KORAK 2B: MONTE CARLO I STRES TESTOVI (samo ako su sačuvani) ---
+    const risk = simulation.result?.riskAnalysis;
+    if (risk) {
+      const mc = risk.monteCarlo;
+      drawTitle('ANALIZA RIZIKA (MONTE CARLO I STRES TESTOVI)');
+      this.pdf.drawRows(doc, [
+        [
+          'Verovatnoća uspeha self-fundinga',
+          `${mc.successProbabilityPct}% (${mc.iterations} scenarija)`,
+        ],
+        [
+          'Konačna vrednost portfolija p10 / p50 / p90',
+          `${mc.finalPortfolioValue.p10} / ${mc.finalPortfolioValue.p50} / ${mc.finalPortfolioValue.p90} EUR`,
+        ],
+        [
+          'Manjak iz džepa p50 / p90',
+          `${mc.totalShortfall.p50} / ${mc.totalShortfall.p90} EUR`,
+        ],
+        [
+          'Prosečan mesec iscrpljivanja',
+          mc.averageDepletionMonth === null
+            ? 'Portfolio se ne iscrpljuje'
+            : `${mc.averageDepletionMonth}. mesec`,
+        ],
+        [
+          'Očekivani prinos / volatilnost',
+          `${mc.expectedAnnualReturnPct}% / ${mc.annualVolatilityPct}%`,
+        ],
+      ]);
+      this.pdf.drawRows(
+        doc,
+        risk.stressTests.scenarios.map(
+          (sc): PdfRow => [
+            sc.label,
+            sc.selfFundingSurvives
+              ? 'Opstaje'
+              : `Ne opstaje (manjak ${sc.totalShortfall} EUR)`,
+          ],
+        ),
+      );
+      this.pdf.drawNote(
+        doc,
+        '• Očekivani prinos je za svaki instrument niži od proseka za poslednjih 5 i 10 godina.',
+      );
+      for (const note of mc.notes) {
+        this.pdf.drawNote(doc, `• ${note}`);
+      }
+    }
+
+    // --- ZAKLJUČAK / PORUKA ---
     if (simulation.result?.message) {
-      doc
-        .fontSize(8.5)
-        .font('Helvetica-Oblique')
-        .fillColor('#0369A1')
-        .text(`Napomena: ${simulation.result.message}`, 35, doc.y, {
-          width: pageWidth - 10,
-        });
+      this.pdf.drawNote(doc, `Napomena: ${simulation.result.message}`);
     }
 
-    // --- PODNOŽJE (FOOTER FIKSIRAN NA STRANI) ---
-    doc.switchToPage(0);
-    doc.fontSize(7.5).fillColor('#94A3B8');
-    const footerY = doc.page.height - 25;
-
-    doc.text(
+    this.pdf.drawFooters(
+      doc,
       'LeaseWise Platforma - Poverljivi finansijski izveštaj',
-      30,
-      footerY,
-      { align: 'left', lineBreak: false },
     );
-    doc.text('Strana 1 od 1', 30, footerY, {
-      align: 'right',
-      width: pageWidth,
-      lineBreak: false,
-    });
 
     return { doc, filename: fileName };
   }

@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { describeError } from 'src/common/logging/describe-error';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DocumentType } from 'src/common/entities/document-types.entity';
 import { DomainConflictException } from 'src/common/exceptions/domain-conflict.exception';
@@ -22,7 +23,7 @@ export class DeleteDocumentTypeHandler {
       await this.docTypeRepo.delete(id);
       return { success: true, message: 'Tip dokumenta je obrisan.' };
     } catch (error) {
-      console.error(error);
+      Logger.error(describeError(error), 'DeleteDocumentTypeHandler');
       throw new DomainConflictException(
         'Ne možete obrisati tip koji korisnici već koriste.',
       );

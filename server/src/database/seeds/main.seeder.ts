@@ -13,8 +13,6 @@ import TaxShieldRuleSeeder from './tax-shield-rules.seeder';
 import ProductEligibilitySeeder from './product-eligibility.seeder';
 import IndexRateSeeder from './index-rate-seeder';
 import ProductConditionSeeder from './product-condition.seeder';
-import CreditScoreCategorySeeder from './credit-score-category.seeder';
-import CreditSnapshotSeeder from './credit-snapshot-seeder';
 import AssetSeeder from './asset.seeder';
 import MarketDepreciationSeeder from './market-depreciation.seeder';
 import FeatureSeeder from './feature.seeder';
@@ -33,13 +31,6 @@ export default class MainSeeder implements Seeder {
   public async run(dataSource: DataSource): Promise<void> {
     await dataSource.query('TRUNCATE "simulations" RESTART IDENTITY CASCADE;');
 
-    await dataSource.query(
-      'TRUNCATE "credit_snapshots" RESTART IDENTITY CASCADE;',
-    );
-
-    await dataSource.query(
-      'TRUNCATE "credit_score_categories" RESTART IDENTITY CASCADE;',
-    );
     await dataSource.query(
       'TRUNCATE "investment_profiles" RESTART IDENTITY CASCADE;',
     );
@@ -126,7 +117,6 @@ export default class MainSeeder implements Seeder {
     await new ProfileSeeder().run(dataSource);
     await new DocumentTypeSeeder().run(dataSource);
     await new UserDocumentSeeder().run(dataSource);
-    await new CreditScoreCategorySeeder().run(dataSource);
     await new ExperienceLevelSeeder().run(dataSource);
     await new RiskToleranceSeeder().run(dataSource);
     await new InvestmentProfileSeeder().run(dataSource);
@@ -136,7 +126,6 @@ export default class MainSeeder implements Seeder {
     await new TaxShieldRuleSeeder().run(dataSource);
     await new ProductEligibilitySeeder().run(dataSource);
     await new ProductConditionSeeder().run(dataSource);
-    await new CreditSnapshotSeeder().run(dataSource);
 
     await new MarketDepreciationSeeder().run(dataSource);
     await new AssetSeeder().run(dataSource);

@@ -40,6 +40,13 @@ export class InvestmentProfile {
   @Column('json', { nullable: true })
   preferred_asset_classes!: string[];
 
+  /** Redni broj odgovora; `null` kada je upitnik popunjen pre ove kolone. */
+  @Column({ type: 'smallint', nullable: true })
+  horizon!: number | null;
+
+  @Column({ type: 'smallint', nullable: true })
+  loss_capacity!: number | null;
+
   @CreateDateColumn()
   last_test_date!: Date;
 }

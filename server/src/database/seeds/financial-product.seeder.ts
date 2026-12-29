@@ -31,7 +31,7 @@ export default class FinancialProductSeeder implements Seeder {
         const product = productRepo.create({
           provider_id: provider.id,
           product_type: faker.helpers.arrayElement(types),
-          max_dti_allowed: faker.number.float({ min: 0.3, max: 0.6 }), // između 30% i 60%
+          max_dti_allowed: faker.helpers.arrayElement([0.45, 0.5]),
           currency: 'EUR',
           is_active: true,
         });

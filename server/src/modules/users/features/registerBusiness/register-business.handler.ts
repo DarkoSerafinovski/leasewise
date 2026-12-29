@@ -1,11 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
-import * as bcrypt from 'bcrypt';
 import { User } from '../../../../common/entities/user.entity';
 import { BusinessProfile } from '../../../../common/entities/business-profile.entity';
+import { DomainConflictException } from 'src/common/exceptions/domain-conflict.exception';
 import { CreateUserDto } from '../../dto/create-user.dto';
+import { NewGoogleUser, toUserRow } from '../../new-user';
 import { CreateBusinessProfileDto } from './register-business.dto';
+
+import { AccountTokenPurpose } from 'src/common/entities/account-token.entity';
+import { AccountLinksService } from 'src/modules/account-links/account-links.service';
 
 @Injectable()
 export class RegisterBusinessHandler {
@@ -15,10 +19,11 @@ export class RegisterBusinessHandler {
     @InjectRepository(BusinessProfile)
     private readonly businessRepo: Repository<BusinessProfile>,
     private readonly dataSource: DataSource,
+    private readonly accountLinks: AccountLinksService,
   ) {}
 
   async execute(
-    userData: CreateUserDto,
+    userData: CreateUserDto | NewGoogleUser,
     profileData: CreateBusinessProfileDto,
   ) {
     const queryRunner = this.dataSource.createQueryRunner();
@@ -26,13 +31,7 @@ export class RegisterBusinessHandler {
     await queryRunner.startTransaction();
 
     try {
-      const salt = await bcrypt.genSalt();
-      const hashedPassword = await bcrypt.hash(userData.password_hash, salt);
-
-      const user = this.userRepo.create({
-        ...userData,
-        password_hash: hashedPassword,
-      });
+      const user = this.userRepo.create(await toUserRow(userData));
       const savedUser = await queryRunner.manager.save<User>(user);
 
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -45,12 +44,28 @@ export class RegisterBusinessHandler {
       await queryRunner.manager.save(profile);
 
       await queryRunner.commitTransaction();
+      if (!savedUser.email_confirmed_at) {
+        this.accountLinks.sendInBackground(
+          AccountTokenPurpose.EMAIL_CONFIRMATION,
+          savedUser,
+        );
+      }
       return {
         ...userWithoutPassword,
         profile,
       };
     } catch (err) {
       await queryRunner.rollbackTransaction();
+
+      const { code, detail = '' } = err as { code?: string; detail?: string };
+      if (code === '23505') {
+        const field = detail.includes('email')
+          ? 'unetim email-om'
+          : detail.includes('pib')
+            ? 'unetim PIB-om'
+            : 'unetim matičnim brojem';
+        throw new DomainConflictException(`Korisnik sa ${field} već postoji.`);
+      }
       throw err;
     } finally {
       await queryRunner.release();

@@ -1,200 +1,301 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
+import { useVehicle } from "@/features/assets-catalog/hooks/useVehicles";
+import { DebtNotice } from "@/features/eligible-products/components/DebtNotice";
+import {
+  clampTerms,
+  TERM_LIMITS,
+} from "@/features/eligible-products/financing-terms";
+import { useOfferEstimate } from "@/features/eligible-products/hooks/useOfferEstimate";
+import type { OfferTerms } from "@/features/eligible-products/types/product";
+import { RiskQuiz } from "@/features/investments-profile/components/RiskQuiz";
+import { RENEWAL_TEXT } from "@/features/investments-profile/renewal-text";
+import { useRiskProfile } from "@/features/investments-profile/hooks/useRiskProfile";
+import { AnimatedNumber } from "@/features/landing/components/AnimatedNumber";
+import { RangeField } from "@/features/landing/components/RangeField";
+import { formatMoney, formatMonths, formatPercent } from "@/lib/format";
+import { useProductLimits } from "../hooks/useProductLimits";
 import { useSimulation } from "../hooks/useSimulation";
-import { CreateSimulationDto, SimulationTypeEnum } from "../types/Simulation";
+import {
+  SimulationTypeEnum,
+  type CreateSimulationDto,
+} from "../types/Simulation";
+import styles from "./simulation-modal.module.css";
 
 interface SimulationModalProps {
-  isOpen: boolean;
   onClose: () => void;
-  assetId: string | null;
-  financeId: string | null;
-  portfolioId: string | null;
+  assetId: string;
+  financeId: string;
+  portfolio: { id: string; name: string };
+  /** Uslovi izabrani u kalkulatoru ili među ponudama. */
+  initialTerms: Partial<OfferTerms>;
 }
 
-export const SimulationModal: React.FC<SimulationModalProps> = ({
-  isOpen,
+const KINDS = [
+  {
+    type: SimulationTypeEnum.FINANCED,
+    name: "Kredit ili lizing",
+    text: "Rate plaćate sami",
+  },
+  {
+    type: SimulationTypeEnum.SELF_FUNDING,
+    name: "Self-funding",
+    text: "Rate plaća uloženi novac",
+  },
+];
+
+/** Isto kao na serveru (`investment-account.ts`). */
+const DEFAULT_TRANSACTION_FEE_PCT = 0.5;
+
+const formatPayment = (value: number) => formatMoney(Math.round(value));
+
+export function SimulationModal({
   onClose,
   assetId,
   financeId,
-  portfolioId,
-}) => {
+  portfolio,
+  initialTerms,
+}: SimulationModalProps) {
   const router = useRouter();
   const { runFinancedSimulation, runSelfFundingSimulation, loading, error } =
     useSimulation();
+  const { data: limits } = useProductLimits(financeId);
+  const { data: vehicle } = useVehicle(assetId);
 
-  const [formValues, setFormValues] = useState({
-    downPaymentPercentage: 10,
-    loanTermMonths: 120,
-    simulationType: SimulationTypeEnum.FINANCED,
-    bufferMonths: 2,
+  const [simulationType, setSimulationType] = useState(
+    SimulationTypeEnum.FINANCED,
+  );
+  const [bufferMonths, setBufferMonths] = useState(2);
+  const [transactionFeePct, setTransactionFeePct] = useState(
+    DEFAULT_TRANSACTION_FEE_PCT,
+  );
+  const [selectedTerms, setTerms] = useState<OfferTerms>({
+    downPaymentPct: 20,
+    tenureMonths: 60,
+    ...initialTerms,
   });
+  // Predlog se drži u granicama proizvoda i kada one stignu naknadno.
+  const terms = clampTerms(selectedTerms, limits);
+  const isSelfFunding = simulationType === SimulationTypeEnum.SELF_FUNDING;
 
-  const [useSelfFunding, setUseSelfFunding] = useState<boolean>(false);
+  const { offer, isUpdating } = useOfferEstimate(assetId, financeId, terms);
+  const suitability = offer?.suitability;
+  // Server spušta učešće kada je veće od cene celog zakupa.
+  const isDownPaymentTooHigh =
+    !!suitability &&
+    !isUpdating &&
+    suitability.assumedDownPaymentPct < terms.downPaymentPct;
+  const payment = suitability?.estimatedMonthlyPayment;
+  const downPayment =
+    vehicle && (Number(vehicle.total_price) * terms.downPaymentPct) / 100;
 
-  const handleSelfFundingToggle = (checked: boolean) => {
-    setUseSelfFunding(checked);
-    setFormValues((prev) => ({
-      ...prev,
-      simulationType: checked
-        ? SimulationTypeEnum.SELF_FUNDING
-        : SimulationTypeEnum.FINANCED,
-    }));
+  const reserve =
+    isSelfFunding && payment !== undefined
+      ? payment * Math.min(bufferMonths, terms.tenureMonths)
+      : 0;
+  // Bez rate ne znamo rezervu, pa ni iznos koji se ulaže.
+  const invested =
+    vehicle &&
+    downPayment !== undefined &&
+    (!isSelfFunding || payment !== undefined)
+      ? Number(vehicle.total_price) - downPayment - reserve
+      : undefined;
+
+  const { data: riskProfile } = useRiskProfile();
+  const renewalReason = riskProfile?.renewalReason;
+  const horizonMonths = riskProfile?.horizonMonths ?? null;
+  const [isQuizOpen, setIsQuizOpen] = useState(false);
+
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    // Pre prvog self-fundinga, i kada odgovori zastare, pitamo za rizik.
+    if (isSelfFunding && (riskProfile === null || renewalReason))
+      setIsQuizOpen(true);
+    else void runSimulation();
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setFormValues((prev) => ({
-      ...prev,
-      [name]: Number(value),
-    }));
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!assetId || !financeId || !portfolioId) {
-      alert("Nedostaju potrebni ID-jevi (asset, finance ili portfolio).");
-      return;
-    }
-
-    const simulationFormData: CreateSimulationDto = {
+  const runSimulation = async () => {
+    setIsQuizOpen(false);
+    const dto: CreateSimulationDto = {
       assetId,
       financialProductId: financeId,
-      portfolioId,
-      ...formValues,
+      portfolioId: portfolio.id,
+      simulationType,
+      bufferMonths,
+      transactionFeePct,
+      downPaymentPercentage: terms.downPaymentPct,
+      loanTermMonths: terms.tenureMonths,
+      ...(isSelfFunding && { includeRiskAnalysis: true }),
     };
+    const result = await (isSelfFunding
+      ? runSelfFundingSimulation(dto)
+      : runFinancedSimulation(dto));
 
-    let result = null;
-
-    if (useSelfFunding) {
-      result = await runSelfFundingSimulation(simulationFormData);
-    } else {
-      result = await runFinancedSimulation(simulationFormData);
-    }
-
-    console.log("REzultat", result);
     if (result) {
-      sessionStorage.setItem(
-        "simulationFormData",
-        JSON.stringify(simulationFormData),
-      );
+      sessionStorage.setItem("simulationFormData", JSON.stringify(dto));
       sessionStorage.setItem("simulationResult", JSON.stringify(result));
       onClose();
       router.push("/simulations/results");
     }
   };
 
-  if (!isOpen) return null;
-
-  const inputClassName =
-    "w-full rounded-xl bg-white border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 placeholder-slate-400 focus:border-cyan-600 focus:outline-none focus:ring-2 focus:ring-cyan-600/20 transition-colors shadow-2xs";
+  if (isQuizOpen) {
+    return (
+      <Modal
+        title={riskProfile ? "Odgovorite ponovo" : "Pre prvog self-fundinga"}
+        onClose={onClose}
+      >
+        <p className="mb-6 text-lg text-subtle">
+          {renewalReason
+            ? RENEWAL_TEXT[renewalReason]
+            : "Rate će plaćati uloženi novac, čija se vrednost menja. Pet pitanja nam kaže koliko rizika vam odgovara."}
+        </p>
+        <RiskQuiz onDone={() => void runSimulation()} />
+        <button
+          type="button"
+          onClick={() => void runSimulation()}
+          className="mt-5 min-h-11 cursor-pointer font-semibold underline underline-offset-4"
+        >
+          Preskočite pitanja
+        </button>
+      </Modal>
+    );
+  }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 overflow-y-auto text-slate-900">
-      <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 p-6 shadow-xl">
-        <div className="flex items-center justify-between mb-5 border-b border-slate-200 pb-3.5">
-          <h2 className="text-lg font-bold tracking-tight text-slate-900">
-            Kreiraj novu simulaciju
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg px-2 py-0.5 font-bold text-xl leading-none transition-colors cursor-pointer"
-          >
-            ✕
-          </button>
-        </div>
+    <Modal title="Nova simulacija" onClose={onClose}>
+      <form onSubmit={handleSubmit} className={`space-y-6 ${styles.form}`}>
+        <p className="text-lg text-subtle">
+          {vehicle?.name ?? "Vozilo"}, portfolio {portfolio.name}
+        </p>
 
-        {error && (
-          <div className="mb-4 rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs sm:text-sm font-medium text-rose-700">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-              Učešće (%)
-            </label>
-            <input
-              type="number"
-              name="downPaymentPercentage"
-              value={formValues.downPaymentPercentage}
-              onChange={handleChange}
-              min="0"
-              max="100"
-              className={inputClassName}
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-              Rok otplate (meseci)
-            </label>
-            <input
-              type="number"
-              name="loanTermMonths"
-              value={formValues.loanTermMonths}
-              onChange={handleChange}
-              min="1"
-              className={inputClassName}
-              required
-            />
-          </div>
-
-          <div className="flex items-center gap-3 pt-2.5 pb-2.5 bg-slate-50/80 px-3.5 rounded-xl border border-slate-200">
-            <input
-              type="checkbox"
-              id="selfFundingToggle"
-              checked={useSelfFunding}
-              onChange={(e) => handleSelfFundingToggle(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-300 bg-white text-cyan-600 focus:ring-cyan-600/30 cursor-pointer"
-            />
-            <label
-              htmlFor="selfFundingToggle"
-              className="text-xs sm:text-sm font-semibold text-slate-800 cursor-pointer select-none"
-            >
-              Koristi Self-Funding program
-            </label>
-          </div>
-
-          {useSelfFunding && (
-            <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                Buffer meseci (Buffer Months)
-              </label>
+        <fieldset className={styles.kinds}>
+          <legend className="sr-only">Vrsta simulacije</legend>
+          {KINDS.map(({ type, name, text }) => (
+            <label key={type} className={styles.kind}>
               <input
-                type="number"
-                name="bufferMonths"
-                value={formValues.bufferMonths || 2}
-                onChange={handleChange}
-                min="0"
-                className={inputClassName}
-                required
+                type="radio"
+                name="simulationKind"
+                className="sr-only"
+                checked={simulationType === type}
+                onChange={() => setSimulationType(type)}
               />
+              <strong>{name}</strong>
+              <span>{text}</span>
+            </label>
+          ))}
+        </fieldset>
+
+        <div className="space-y-3">
+          <RangeField
+            label="Učešće"
+            value={terms.downPaymentPct}
+            display={`${formatPercent(terms.downPaymentPct)}${downPayment === undefined ? "" : `, ${formatPayment(downPayment)}`}`}
+            min={Math.ceil(limits?.minDownPaymentPct ?? 0)}
+            max={TERM_LIMITS.downPaymentPct.max}
+            step={1}
+            onChange={(downPaymentPct) =>
+              setTerms({ ...terms, downPaymentPct })
+            }
+          />
+          {invested !== undefined && invested > 0 && !isDownPaymentTooHigh && (
+            <p className="text-subtle">
+              Ostaje vam za ulaganje{" "}
+              <strong className="text-foreground">
+                {formatPayment(invested)}
+              </strong>
+              {isSelfFunding && ", bez rezerve"}.
+            </p>
+          )}
+          <RangeField
+            label="Rok otplate"
+            value={terms.tenureMonths}
+            display={formatMonths(terms.tenureMonths)}
+            min={TERM_LIMITS.tenureMonths.min}
+            max={limits?.maxTenureMonths ?? TERM_LIMITS.tenureMonths.max}
+            step={1}
+            onChange={(tenureMonths) => setTerms({ ...terms, tenureMonths })}
+          />
+          {horizonMonths !== null && terms.tenureMonths > horizonMonths && (
+            <p className="border-2 border-warning p-4">
+              U upitniku ste odgovorili da vam novac može zatrebati u roku od{" "}
+              {formatMonths(horizonMonths)}. Plan traje duže, pa birajte kraći
+              rok ili računajte samo na novac koji vam neće trebati.
+            </p>
+          )}
+          {isSelfFunding && (
+            <div>
+              <RangeField
+                label="Rezerva"
+                value={bufferMonths}
+                display={`${formatMonths(bufferMonths)}${payment ? `, ${formatPayment(payment * bufferMonths)}` : ""}`}
+                min={1}
+                max={12}
+                step={1}
+                onChange={setBufferMonths}
+              />
+              <p className="text-subtle">
+                Novac za toliko rata stoji sa strane i ne ulaže se.
+              </p>
             </div>
           )}
-
-          <div className="flex justify-end gap-3 pt-5 border-t border-slate-200">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-2xs cursor-pointer"
-              disabled={loading}
-            >
-              Otkaži
-            </button>
-            <button
-              type="submit"
-              className="rounded-xl bg-cyan-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-cyan-700 transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
-              disabled={loading}
-            >
-              {loading ? "Pokrećem..." : "Pokreni simulaciju"}
-            </button>
+          <div>
+            <RangeField
+              label="Provizija na ulaganja"
+              value={transactionFeePct}
+              display={formatPercent(transactionFeePct)}
+              min={0}
+              max={3}
+              step={0.1}
+              onChange={setTransactionFeePct}
+            />
+            <p className="text-subtle">
+              Plaćate je brokeru pri kupovini i pri prodaji.
+            </p>
           </div>
-        </form>
-      </div>
-    </div>
+        </div>
+
+        {isDownPaymentTooHigh && (
+          <p className="border-2 border-warning p-4 font-semibold">
+            Ovo učešće je veće od cene celog zakupa. Smanjite ga ili izaberite
+            duži rok.
+          </p>
+        )}
+        {error && (
+          <p
+            role="alert"
+            className="border-2 border-danger p-4 font-semibold text-danger"
+          >
+            {error}
+          </p>
+        )}
+
+        {suitability && !isUpdating && !isDownPaymentTooHigh && (
+          <DebtNotice suitability={suitability} onApply={setTerms} />
+        )}
+
+        <div className="flex flex-wrap items-end justify-between gap-5 border-t-2 border-foreground pt-5">
+          {payment !== undefined && !isDownPaymentTooHigh && (
+            <div>
+              <p className={styles.payment} data-updating={isUpdating}>
+                <AnimatedNumber value={payment} format={formatPayment} />
+              </p>
+              <p className="mt-1 font-semibold">mesečna rata</p>
+            </div>
+          )}
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full sm:ml-auto sm:w-auto"
+            disabled={isDownPaymentTooHigh}
+            isLoading={loading}
+          >
+            {loading ? "Računamo..." : "Pokrenite simulaciju"}
+          </Button>
+        </div>
+      </form>
+    </Modal>
   );
-};
+}

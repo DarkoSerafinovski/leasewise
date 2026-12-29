@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AccountLinksModule } from '../account-links/account-links.module';
+import { SessionsModule } from '../sessions/sessions.module';
 import { RegisterAdminController } from './features/registeradmin/register-admin.controller';
 import { RegisterAdminHandler } from './features/registeradmin/register-admin.handler';
 import { RegisterIndividualHandler } from './features/registerIndividual/register-individual.handler';
@@ -25,6 +27,8 @@ import { BusinessProfile } from 'src/common/entities/business-profile.entity';
 @Module({
   imports: [
     TypeOrmModule.forFeature([User, IndividualProfile, BusinessProfile]),
+    AccountLinksModule,
+    SessionsModule,
   ],
   controllers: [
     RegisterAdminController,
@@ -48,6 +52,11 @@ import { BusinessProfile } from 'src/common/entities/business-profile.entity';
     UpdateIndividualProfileHandler,
     UpdateBusinessProfileHandler,
   ],
-  exports: [TypeOrmModule, FindOneByEmailHandler],
+  exports: [
+    TypeOrmModule,
+    FindOneByEmailHandler,
+    RegisterIndividualHandler,
+    RegisterBusinessHandler,
+  ],
 })
 export class UsersModule {}

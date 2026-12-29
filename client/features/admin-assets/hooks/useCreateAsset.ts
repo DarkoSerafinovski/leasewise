@@ -2,8 +2,11 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import { AssetFormData } from "../types/asset.types";
 import axios from "axios";
+import { useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/query-keys";
 
 export const useCreateAsset = () => {
+  const queryClient = useQueryClient();
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -11,11 +14,11 @@ export const useCreateAsset = () => {
     setLoading(true);
     setError(null);
     try {
-      console.log("Pocetak");
       const response = await api.post("/assets/create", formData);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.assets.all });
       return response.data;
     } catch (err: unknown) {
-      let message = "Došlo je do greške prilikom kreiranja imovine.";
+      let message = "Došlo je do greške prilikom unosa vozila.";
 
       if (axios.isAxiosError(err)) {
         console.error(

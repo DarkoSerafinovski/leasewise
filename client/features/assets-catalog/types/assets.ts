@@ -1,3 +1,5 @@
+import type { CarBody } from "@/components/public/Car";
+
 export enum AssetType {
   VEHICLE = "vehicle",
   PROPERTY = "property",
@@ -25,6 +27,7 @@ export interface VehicleDetails {
   model: string;
   production_year: number;
   fuel_type: FuelType;
+  body_type: CarBody;
 }
 
 export enum FeatureCategory {
@@ -106,6 +109,7 @@ export interface GetAssetsFilterParams {
   minYear?: number;
   maxYear?: number;
   fuelTypes?: FuelType[];
+  bodyTypes?: CarBody[];
   minSqMeters?: number;
   maxSqMeters?: number;
   locationZone?: string;

@@ -15,12 +15,12 @@ export const AssetBasicInfoSection: React.FC<AssetBasicInfoSectionProps> = ({
   const isProperty = selectedAsset.asset_type === "property";
 
   return (
-    <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-6 lg:p-8 backdrop-blur-sm space-y-6">
-      <div className="border-b border-slate-800 pb-2">
-        <h2 className="text-xl font-bold text-white">Osnovni podaci</h2>
-        <p className="text-sm text-slate-400 mt-1">
-          Izmenite osnovne informacije o asset-u.
-        </p>
+    <div className="space-y-6 border-t-2 border-foreground pt-5">
+      <div>
+        <h2 className="text-2xl font-extrabold tracking-tight">
+          Osnovni podaci
+        </h2>
+        <p className="mt-1 text-subtle">Izmenite osnovne podatke o vozilu.</p>
       </div>
 
       <div

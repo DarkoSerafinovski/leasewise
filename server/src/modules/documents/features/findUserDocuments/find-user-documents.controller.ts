@@ -1,13 +1,5 @@
-import {
-  Controller,
-  Get,
-  Param,
-  Query,
-  UseGuards,
-  ParseEnumPipe,
-} from '@nestjs/common';
+import { Controller, Get, Param, Query, ParseEnumPipe } from '@nestjs/common';
 import { FindUserDocumentsHandler } from './find-user-documents.handler';
-import { RolesGuard } from 'src/modules/auth/guards/roles.guard';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { DocumentStatus } from 'src/common/entities/user-document.entity';
 
@@ -18,7 +10,6 @@ export class FindUserDocumentsController {
   ) {}
 
   @Get('user/:userId')
-  @UseGuards(RolesGuard)
   @Roles('admin')
   async findByUser(
     @Param('userId') userId: string,

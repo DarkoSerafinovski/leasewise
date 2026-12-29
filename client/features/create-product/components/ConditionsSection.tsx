@@ -32,12 +32,12 @@ export function ConditionsSection({
   ];
 
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5 shadow-sm text-slate-900">
+    <div className="border-t-2 border-foreground pt-5 space-y-5">
       <div>
-        <h2 className="text-lg font-bold text-slate-900">
+        <h2 className="text-2xl font-extrabold tracking-tight">
           Uslovi finansiranja
         </h2>
-        <p className="text-xs text-slate-600 mt-1">
+        <p className="mt-1 text-subtle">
           Unesite kamatne stope, naknade, učešće i ostale parametre uslova.
         </p>
       </div>
@@ -143,7 +143,7 @@ export function ConditionsSection({
         />
 
         <Select
-          label="Referentna stopa (Index Rate)"
+          label="Referentna stopa"
           disabled={!isEditing || !conditions.is_variable}
           value={conditions.index_rate_id ?? ""}
           onChange={(e) =>
@@ -168,11 +168,9 @@ export function ConditionsSection({
                   onChange("index_rate_id", null);
                 }
               }}
-              className="w-4 h-4 rounded bg-white border-slate-300 text-cyan-600 focus:ring-cyan-600 focus:ring-offset-0 cursor-pointer disabled:opacity-50"
+              className="h-5 w-5 accent-primary cursor-pointer disabled:opacity-50"
             />
-            <span className="text-xs font-semibold text-slate-700">
-              Varijabilna kamatna stopa
-            </span>
+            <span className="font-semibold">Promenljiva kamata</span>
           </label>
         </div>
       </div>

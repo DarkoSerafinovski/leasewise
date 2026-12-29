@@ -59,6 +59,8 @@ export class UpdateAssetHandler {
           vehicle.production_year = dto.vehicle.production_year;
         if (dto.vehicle.fuel_type !== undefined)
           vehicle.fuel_type = dto.vehicle.fuel_type;
+        if (dto.vehicle.body_type !== undefined)
+          vehicle.body_type = dto.vehicle.body_type;
 
         await queryRunner.manager.save(Vehicle, vehicle);
 

@@ -18,8 +18,11 @@ export interface InvestmentProfile {
   risk_tolerance: RiskTolerance;
   experience_level_id: number;
   experience_level: ExperienceLevel;
-  preferred_asset_classes: string[];
   last_test_date?: string;
+  /** Do kada novac može zatrebati; `null` kada nema granice ili odgovora. */
+  horizonMonths: number | null;
+  /** Zašto upitnik treba ponoviti; `null` kada ne treba. */
+  renewalReason: "expired" | "new_question" | null;
 }
 
 export interface InvestmentProfileOptions {

@@ -1,7 +1,7 @@
 import React, { useEffect } from "react";
-import { Plus, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { AssetMaintenanceRow } from "./AssetMaintenanceRow";
+import { AssetMaintenanceRow } from "@/features/asset-form/components/AssetMaintenanceRow";
+import { toNumberOrEmpty } from "@/features/asset-form/components/rowTone";
 import { useMaintenanceTypes } from "../../maintenance-types/hooks/useMaintenances";
 
 interface MaintenanceItem {
@@ -83,14 +83,12 @@ export const AssetMaintenancesStep: React.FC<AssetMaintenancesStepProps> = ({
   };
 
   return (
-    <div className="space-y-6 text-slate-900">
-      <div className="mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
-        <div className="pb-2">
-          <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-            4. Održavanje
-          </h2>
-          <p className="text-xs text-slate-600 mt-1">
-            Definišite planirano održavanje imovine i troškove.
+    <div className="space-y-6 text-foreground">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h2 className="text-2xl font-extrabold tracking-tight">Održavanje</h2>
+          <p className="mt-1 text-subtle">
+            Definišite planirano održavanje vozila i troškove.
           </p>
         </div>
         <Button
@@ -100,21 +98,16 @@ export const AssetMaintenancesStep: React.FC<AssetMaintenancesStepProps> = ({
           disabled={
             maintenances.length >= types.length || loading || !asset_type
           }
-          className="bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border-emerald-200 hover:border-emerald-600 text-xs font-bold uppercase tracking-wider h-9 px-3 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
         >
-          <Plus className="h-4 w-4 mr-1.5" />
           Dodaj održavanje
         </Button>
       </div>
 
       <div className="space-y-4">
         {maintenances.length === 0 ? (
-          <div className="text-center p-6 border border-dashed border-slate-300 bg-slate-50 rounded-2xl">
-            <Wrench className="h-8 w-8 text-slate-400 mx-auto mb-2" />
-            <p className="text-sm font-medium text-slate-700">
-              Nema unetog održavanja.
-            </p>
-            <p className="text-xs text-slate-500 mt-1">
+          <div className="border-2 border-border p-6">
+            <p className="font-semibold">Nema unetog održavanja.</p>
+            <p className="mt-1 text-subtle">
               Kliknite na dugme iznad da dodate prvo.
             </p>
           </div>
@@ -122,14 +115,20 @@ export const AssetMaintenancesStep: React.FC<AssetMaintenancesStepProps> = ({
           maintenances.map((item, index) => (
             <AssetMaintenanceRow
               key={index}
-              item={item}
               index={index}
-              maintenances={maintenances}
+              typeId={item.maintenance_type_id}
+              frequencyMonths={item.frequency_months}
+              estimatedCost={item.estimated_cost}
+              selectedTypeIds={maintenances.map((m) => m.maintenance_type_id)}
               types={types}
               currencySymbol={currency}
               onTypeChange={handleTypeChange}
-              onFrequencyChange={handleFrequencyChange}
-              onCostChange={handleCostChange}
+              onFrequencyChange={(i, raw) =>
+                handleFrequencyChange(i, toNumberOrEmpty(raw))
+              }
+              onCostChange={(i, raw) =>
+                handleCostChange(i, toNumberOrEmpty(raw))
+              }
               onRemove={handleRemoveMaintenance}
             />
           ))

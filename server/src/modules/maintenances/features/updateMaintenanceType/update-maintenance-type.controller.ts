@@ -1,6 +1,5 @@
-import { Controller, Param, Body, UseGuards, Put } from '@nestjs/common';
+import { Controller, Param, Body, Put } from '@nestjs/common';
 import { UpdateMaintenanceTypeHandler } from './update-maintenance-type.handler';
-import { RolesGuard } from 'src/modules/auth/guards/roles.guard';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { UpdateMaintenanceTypeDto } from './update-maintenance-type.dto';
 
@@ -11,7 +10,6 @@ export class UpdateMaintenanceTypeController {
   ) {}
 
   @Put('types/:id')
-  @UseGuards(RolesGuard)
   @Roles('admin')
   async update(@Param('id') id: string, @Body() dto: UpdateMaintenanceTypeDto) {
     return this.updateMaintenanceTypeHandler.execute(id, dto);

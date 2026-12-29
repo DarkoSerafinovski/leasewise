@@ -1,0 +1,114 @@
+/* Scena sa autom: boja podloge označava gorivo, a noću se pale farovi. */
+.scene {
+  --ground: #ffd21f;
+  --ground-end: var(--ground);
+  --ink: #14161c;
+  --ink-end: var(--ink);
+  --car: #1d3fbf;
+  --car-shade: #142c8a;
+  --car-light: #5f7ff0;
+  --car-shadow: rgb(20 22 28 / 0.22);
+  --beam: 0;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  background: linear-gradient(105deg, var(--ground) 50%, var(--ground-end) 50%);
+  color: var(--ink);
+}
+
+.scene[data-fuel="diesel"] {
+  --ground: #c9d4fb;
+  --car: #2b2f3a;
+  --car-shade: #14161c;
+  --car-light: #626878;
+}
+
+.scene[data-fuel="electric"] {
+  --ground: #1d3fbf;
+  --ink: #ffffff;
+  --car: #ffd21f;
+  --car-shade: #d99e00;
+  --car-light: #ffec9c;
+}
+
+.scene[data-fuel="hybrid"] {
+  --ground-end: #1d3fbf;
+  --ink-end: #ffffff;
+  --car: #ffffff;
+  --car-shade: #c3c9da;
+  --car-light: #e6e9f2;
+}
+
+:global(.dark) .scene {
+  --ground: #0a1030;
+  --ink: #fff8dc;
+  --car: #ffd21f;
+  --car-shade: #d99e00;
+  --car-light: #ffec9c;
+  --car-shadow: rgb(0 0 0 / 0.4);
+  --beam: 0.5;
+}
+
+:global(.dark) .scene[data-fuel="diesel"] {
+  --ground: #33408f;
+  --car: #dfe4fb;
+  --car-shade: #a5b0dd;
+  --car-light: #ffffff;
+}
+
+:global(.dark) .scene[data-fuel="electric"] {
+  --ground: #2f4fd0;
+}
+
+:global(.dark) .scene[data-fuel="hybrid"] {
+  --ground-end: #2f4fd0;
+  --car: #ffffff;
+  --car-shade: #c3c9da;
+  --car-light: #e6e9f2;
+}
+
+.labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.875rem 1.125rem 0;
+  font-weight: 700;
+}
+
+.labels span:last-child {
+  color: var(--ink-end);
+}
+
+/* Put po kome auto stoji. */
+.road {
+  padding: 0.25rem 6% 0;
+  border-bottom: 5px solid #14161c;
+}
+
+:global(.dark) .road {
+  border-color: #7d89c9;
+}
+
+.car {
+  position: relative;
+  margin-bottom: -4.5%;
+  transition: translate 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+:is(a, button):is(:hover, :focus-visible) > .scene {
+  --car-motion: running;
+  --beam: 0.6;
+}
+
+:is(a, button):is(:hover, :focus-visible) > .scene .car {
+  translate: 5% 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .car {
+    transition: none;
+  }
+}

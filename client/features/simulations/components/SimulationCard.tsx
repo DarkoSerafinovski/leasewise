@@ -1,105 +1,57 @@
-"use client";
-
-import React from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
-  formatKeyLabel,
-  formatValue,
-} from "@/features/simulation-result/utils/simulationFormatters";
+  fromSavedSimulation,
+  getCashAdvantage,
+} from "@/features/simulation-result/components/report/report-data";
 import { SimulationItemResponse } from "@/features/simulation-result/types/Simulation";
+import { formatEuros } from "@/features/vehicle-calculator/format";
+import { formatDate, formatMonths, formatPercent } from "@/lib/format";
 
-interface SimulationCardProps {
-  item: SimulationItemResponse;
-}
+export function SimulationCard({ item }: { item: SimulationItemResponse }) {
+  const advantage = Math.round(getCashAdvantage(fromSavedSimulation(item)));
+  const isBetter = advantage >= 0;
 
-export const SimulationCard: React.FC<SimulationCardProps> = ({ item }) => {
-  const router = useRouter();
-
-  const basePriceFormatted = Number(item.result.assetPrice).toLocaleString(
-    "sr-RS",
-  );
-  const netAdvantageValue = Number(item.result?.netBenefit ?? 0);
-
-  const getNetAdvantageColor = (val: number) => {
-    if (val > 0) return "text-emerald-700";
-    if (val < 0) return "text-rose-700";
-    return "text-slate-900";
-  };
+  const details = [
+    ["Cena", formatEuros(Number(item.result.assetPrice))],
+    ["Rata", formatEuros(Number(item.result.monthlyPayment))],
+    ["Učešće", formatPercent(item.down_payment_pct)],
+    ["Rok", formatMonths(item.loanTermMonths)],
+  ];
 
   return (
-    <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm hover:shadow-md hover:border-slate-300 flex flex-col justify-between space-y-6 transition-all text-slate-900">
-      <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 capitalize">
-            {item.simulationType === "financed"
-              ? "Finansirani scenario"
-              : "Samoodrzivi scenario"}
-          </span>
-          <span className="text-xs font-medium text-slate-500">
-            {new Date(item.createdAt).toLocaleDateString("sr-RS")}
-          </span>
-        </div>
-
-        <h3 className="text-xl font-bold text-slate-900 tracking-tight">
-          {item.asset.name}
-        </h3>
-        <p className="text-xs text-slate-600">
-          Puna cena imovine:{" "}
-          <span className="text-slate-900 font-semibold">
-            {basePriceFormatted} {item.asset.currency}
-          </span>
+    <Link
+      href={`/simulations/${item.id}`}
+      className="flex flex-col border-2 border-border bg-card p-5 transition-colors hover:border-primary sm:p-6"
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm text-subtle">
+        <p>
+          {item.simulationType === "financed"
+            ? "Kredit ili lizing"
+            : "Self-funding"}
         </p>
+        <p>{formatDate(item.createdAt)}</p>
       </div>
+      <h2 className="mt-1 text-xl leading-snug font-bold">{item.asset.name}</h2>
 
-      <div className="grid grid-cols-2 gap-3 bg-slate-50/80 p-3.5 rounded-xl border border-slate-200">
-        <div>
-          <span className="text-[11px] font-medium text-slate-500 block">
-            {formatKeyLabel("monthlyPayment")}
-          </span>
-          <span className="text-sm font-bold text-slate-900">
-            {formatValue("monthlyPayment", Number(item.result?.monthlyPayment))}
-          </span>
-        </div>
+      <p
+        className={`mt-5 text-4xl leading-none font-extrabold tracking-tight ${
+          isBetter ? "text-success" : "text-danger"
+        }`}
+      >
+        {formatEuros(Math.abs(advantage))}
+      </p>
+      <p className="mt-1.5 font-semibold">
+        {isBetter ? "bolje od keša" : "lošije od keša"}
+      </p>
 
-        <div>
-          <span className="text-[11px] font-medium text-slate-500 block">
-            {formatKeyLabel("netBenefit")}
-          </span>
-          <span
-            className={`text-sm font-bold ${getNetAdvantageColor(netAdvantageValue)}`}
-          >
-            {formatValue("netBenefit", netAdvantageValue)}
-          </span>
-        </div>
-
-        <div>
-          <span className="text-[11px] font-medium text-slate-500 block">
-            Učešće
-          </span>
-          <span className="text-sm font-semibold text-slate-800">
-            {item.down_payment_pct}%
-          </span>
-        </div>
-
-        <div>
-          <span className="text-[11px] font-medium text-slate-500 block">
-            Rok otplate
-          </span>
-          <span className="text-sm font-semibold text-slate-800">
-            {item.loanTermMonths} meseci
-          </span>
-        </div>
-      </div>
-
-      <div className="pt-1">
-        <button
-          type="button"
-          onClick={() => router.push(`/simulations/${item.id}`)}
-          className="w-full rounded-xl bg-white border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors text-center shadow-2xs cursor-pointer"
-        >
-          Pregled detalja
-        </button>
-      </div>
-    </div>
+      <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border pt-4">
+        {details.map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-sm text-subtle">{label}</dt>
+            <dd className="font-bold">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </Link>
   );
-};
+}

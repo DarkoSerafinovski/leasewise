@@ -8,6 +8,6 @@ export class GetSimulationDetailsController {
 
   @Get(':id')
   async handle(@Param('id') id: string, @CurrentUser('userId') userId: string) {
-    return await this.handler.execute(id, userId);
+    return await this.handler.executeWithTimeline(id, userId);
   }
 }

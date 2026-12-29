@@ -7,6 +7,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     | "outline"
     | "ghost"
     | "danger"
+    | "danger-soft"
     | "success"
     | "warning"
     | "glass"
@@ -27,34 +28,28 @@ export function Button({
   ...props
 }: ButtonProps) {
   const baseStyles =
-    "font-semibold rounded-xl transition-all focus:outline-none hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:pointer-events-none disabled:hover:scale-100";
+    "font-bold whitespace-nowrap shrink-0 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:pointer-events-none ";
 
   const sizes = {
-    xs: "px-2.5 py-1.5 text-xs rounded-lg",
-    sm: "px-3.5 py-2 text-xs",
-    md: "px-6 py-3.5 text-sm",
+    xs: "px-2.5 py-1.5 text-xs ",
+    sm: "min-h-11 px-4 py-2 text-sm",
+    md: "min-h-12 px-6 py-3 text-base",
     lg: "px-8 py-4 text-base",
-    xl: "px-10 py-5 text-lg rounded-2xl",
+    xl: "px-10 py-5 text-lg",
   };
 
+  // Boje su u globals.css (sloj `components`), da ih `className` može zameniti.
   const variants = {
-    primary:
-      "bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-950/40",
-    secondary:
-      "bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800",
-    outline:
-      "bg-transparent border border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white",
-    ghost:
-      "bg-transparent hover:bg-slate-900 text-slate-400 hover:text-slate-200 border border-transparent",
-    danger:
-      "bg-red-600 hover:bg-red-500 text-white shadow-lg shadow-red-950/40",
-    success:
-      "bg-teal-600 hover:bg-teal-500 text-white shadow-lg shadow-teal-950/40",
-    warning:
-      "bg-amber-600 hover:bg-amber-500 text-white shadow-lg shadow-amber-950/40",
-    glass:
-      "bg-white/5 hover:bg-white/10 text-white border border-white/10 backdrop-blur-md",
-    link: "bg-transparent text-emerald-400 hover:underline hover:scale-100 p-0 h-auto rounded-none shadow-none",
+    primary: "btn-primary",
+    secondary: "btn-secondary",
+    outline: "btn-outline",
+    ghost: "btn-ghost",
+    danger: "btn-danger",
+    "danger-soft": "btn-danger-soft",
+    success: "btn-success",
+    warning: "btn-warning",
+    glass: "btn-glass",
+    link: "btn-link p-0 h-auto rounded-none",
   };
 
   return (

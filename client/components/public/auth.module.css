@@ -1,0 +1,288 @@
+.layout {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 84rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+}
+
+.scene {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.headline {
+  max-width: 14ch;
+  font-size: clamp(1.875rem, 4.4vw, 4rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.text {
+  display: none;
+  max-width: 38ch;
+  margin-top: 1rem;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+.road {
+  --car-size: 46%;
+
+  margin-top: 1rem;
+  border-bottom: 4px solid var(--ink);
+}
+
+.car {
+  width: var(--car-size);
+  margin-bottom: -0.375rem;
+  margin-left: calc((100% - var(--car-size)) * var(--progress));
+  transition: margin-left 1100ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* Papir; zajednička polja (`Input`, `Select`) boje uzimaju iz ovih tokena. */
+.panel {
+  --card: var(--field);
+  --foreground: var(--on-paper);
+  --subtle: var(--on-paper-soft);
+  --muted-foreground: var(--on-paper-soft);
+  --input: var(--field-line);
+  --border: var(--paper-rule);
+  --accent: var(--paper);
+  --success-solid: var(--focus);
+
+  align-self: start;
+  min-width: 0;
+  padding: 1.75rem 1.25rem;
+  background: var(--paper);
+  color: var(--on-paper);
+}
+
+.panel h1 {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.panel h2 {
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid var(--on-paper);
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.form {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+}
+
+.fieldHead {
+  display: flex;
+  justify-content: space-between;
+}
+
+.panel label {
+  color: var(--on-paper);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.panel :is(input:not([type="radio"]), select) {
+  width: 100%;
+  height: 3rem;
+  padding-block: 0;
+  border: 2px solid var(--field-line);
+  border-radius: 0;
+  background: var(--field);
+  color: var(--on-paper);
+  font-size: 1.0625rem;
+}
+
+.input {
+  margin-top: 0.375rem;
+  padding: 0 0.875rem;
+}
+
+/* Prekidači unutar formi (vrsta ugovora, PDV). */
+.panel form div:has(> button[type="button"]) {
+  border-radius: 0;
+}
+
+.panel form div:has(> button[type="button"]) > button {
+  border-radius: 0;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.reveal {
+  min-height: 1.5rem;
+  color: var(--on-paper-soft);
+  font-size: 0.9375rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.reveal:hover {
+  color: var(--on-paper);
+}
+
+.roles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 1.25rem;
+  border: 2px solid var(--on-paper);
+}
+
+.roles label {
+  display: grid;
+  place-items: center;
+  min-height: 3rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.roles label:has(:checked) {
+  background: var(--button);
+  color: var(--on-button);
+}
+
+.roles label:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.submit {
+  display: grid;
+  place-items: center;
+  min-height: 3.25rem;
+  background: var(--button);
+  color: var(--on-button);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 150ms;
+}
+
+.submit:hover {
+  background: var(--button-hover);
+}
+
+.submit:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 3.25rem;
+  margin-top: 1.5rem;
+  border: 2px solid var(--field-line);
+  background: var(--field);
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.google:hover {
+  border-color: var(--on-paper);
+}
+
+.or {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.25rem;
+  color: var(--on-paper-soft);
+}
+
+.or::before,
+.or::after {
+  flex: 1;
+  border-top: 1px solid var(--paper-rule);
+  content: "";
+}
+
+.error {
+  color: var(--error);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.switch {
+  margin-top: 1.25rem;
+  color: var(--on-paper-soft);
+}
+
+.message {
+  margin: 1rem 0;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  margin-top: 0.375rem;
+  color: var(--on-paper-soft);
+  font-size: 0.9375rem;
+}
+
+.forgot {
+  margin-top: 0.5rem;
+}
+
+:is(.switch, .forgot) a {
+  color: var(--on-paper);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .car {
+    transition: none;
+  }
+}
+
+@media (min-width: 64rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 27rem;
+    gap: 4rem;
+    padding: 3rem 3rem 4rem;
+  }
+
+  .layout[data-wide="true"] {
+    grid-template-columns: minmax(0, 1fr) 40rem;
+  }
+
+  .text {
+    display: block;
+  }
+
+  .road {
+    margin-top: clamp(2.5rem, 14vh, 9rem);
+  }
+
+  .panel {
+    padding: 2.25rem;
+  }
+
+  /* Duga forma za registraciju: auto ostaje na ekranu dok se popunjava. */
+  .layout[data-wide="true"] .scene {
+    position: sticky;
+    top: 6rem;
+    align-self: start;
+  }
+}

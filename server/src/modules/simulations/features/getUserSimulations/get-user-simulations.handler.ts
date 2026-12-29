@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { AssetType } from '../../../../common/entities/asset.entity';
 import { Simulation } from '../../../../common/entities/simulation.entity';
 
 export interface PaginationMeta {
@@ -26,11 +27,15 @@ export class GetUserSimulationsHandler {
     userId: string,
     page: number = 1,
     limit: number = 10,
+    assetType?: AssetType,
   ): Promise<PaginatedSimulationsResult> {
     const skip = (page - 1) * limit;
 
     const [data, total] = await this.simulationRepo.findAndCount({
-      where: { user_id: userId },
+      where: {
+        user_id: userId,
+        ...(assetType && { asset: { asset_type: assetType } }),
+      },
       relations: [
         'asset',
         'product',

@@ -1,1 +1,344 @@
 @import "tailwindcss";
+
+/*
+ * Tema: klasa `dark` na <html> (postavlja je skripta u app/layout.tsx pre
+ * prvog iscrtavanja, pa nema treperenja). Komponente koriste samo semantičke
+ * tokene ispod (bg-card, text-foreground, border-border, text-success...),
+ * a ne fiksne boje, pa automatski prate aktivnu temu.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+
+  /* Površine */
+  --background: #ffffff;
+  --card: #ffffff;
+  --muted: #f4f5f9;
+  --accent: #e9ebf3;
+  --accent-strong: #d3d6df;
+  --inverse: #14161c;
+  --inverse-foreground: #ffffff;
+
+  /* Tekst, od najjačeg ka najslabijem */
+  --foreground: #14161c;
+  --body: #33363f;
+  --subtle: #4b4f5b;
+  --muted-foreground: #5b5f6d;
+  --faint: #8a8f9e;
+
+  /* Ivice i polja */
+  --border: #d3d6df;
+  --border-soft: #e6e8ef;
+  --border-strong: #767b8a;
+  --input: #767b8a;
+
+  /*
+   * Brend i statusi: tekst / meka pozadina / ivica / puna boja (dugmad).
+   * Pune boje nose beli tekst, pa su u obe teme dovoljno tamne za kontrast
+   * od najmanje 4.5:1, i u hover stanju.
+   */
+  --primary: #1d3fbf;
+  --primary-hover: #142c8a;
+  --primary-foreground: #ffffff;
+
+  --success: #0b6b4a;
+  --success-soft: var(--color-emerald-50);
+  --success-border: var(--color-emerald-200);
+  --success-solid: #0b6b4a;
+  --success-solid-hover: #085238;
+
+  --danger: var(--color-rose-700);
+  --danger-soft: var(--color-rose-50);
+  --danger-border: var(--color-rose-200);
+  --danger-solid: var(--color-rose-600);
+  --danger-solid-hover: var(--color-rose-700);
+
+  --warning: var(--color-amber-700);
+  --warning-soft: var(--color-amber-50);
+  --warning-border: var(--color-amber-200);
+  --warning-solid: var(--color-amber-700);
+  --warning-solid-hover: var(--color-amber-800);
+
+  --info: #1d3fbf;
+  --info-soft: #e8ecfb;
+  --info-border: #b3c0ee;
+  --info-solid: #1d3fbf;
+  --info-solid-hover: #142c8a;
+
+  --highlight: #7a2ea8;
+  --highlight-soft: #f5ebfb;
+  --highlight-border: #dcbdee;
+  --highlight-solid: #7a2ea8;
+  --highlight-solid-hover: #5f2085;
+
+  /* Grafikoni (recharts prima var(...) u stroke/fill) */
+  --chart-1: #1d3fbf;
+  --chart-2: #d97706;
+  --chart-3: #0f8f6b;
+  --chart-4: #9b3fc9;
+  --chart-5: #d6336c;
+
+  /* Zatamnjenje iza modala */
+  --overlay: rgb(11 13 20 / 0.6);
+  --brand: #1d3fbf;
+  --band: #1d3fbf;
+  --brand-soft: #e8ecfb;
+  --brand-border: #b3c0ee;
+  --ring: #1d3fbf;
+  --header: #ffd21f;
+  --header-foreground: #14161c;
+  --header-hover: #f0be00;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: #111a4a;
+  --card: #18215c;
+  --muted: #141d52;
+  --accent: #232e74;
+  --accent-strong: #38458f;
+  --inverse: #fff8dc;
+  --inverse-foreground: #14161c;
+
+  --foreground: #fff8dc;
+  --body: #e2e4f5;
+  --subtle: #c9cdec;
+  --muted-foreground: #c0c5e8;
+  --faint: #8d97cf;
+
+  --border: #38458f;
+  --border-soft: #2a357d;
+  --border-strong: #7d89c9;
+  --input: #7d89c9;
+
+  --primary: #ffd21f;
+  --primary-hover: #ffe06a;
+  --primary-foreground: #14161c;
+
+  --success: #5fe0b0;
+  --success-soft: color-mix(
+    in oklab,
+    var(--color-emerald-500) 12%,
+    transparent
+  );
+  --success-border: color-mix(
+    in oklab,
+    var(--color-emerald-500) 30%,
+    transparent
+  );
+  --success-solid: #0f7d58;
+  --success-solid-hover: var(--color-emerald-800);
+
+  --danger: #ffa3a8;
+  --danger-soft: color-mix(in oklab, var(--color-rose-500) 12%, transparent);
+  --danger-border: color-mix(in oklab, var(--color-rose-500) 30%, transparent);
+  --danger-solid: var(--color-rose-600);
+  --danger-solid-hover: var(--color-rose-700);
+
+  --warning: #ffb35c;
+  --warning-soft: color-mix(in oklab, var(--color-amber-500) 12%, transparent);
+  --warning-border: color-mix(
+    in oklab,
+    var(--color-amber-500) 30%,
+    transparent
+  );
+  --warning-solid: var(--color-amber-700);
+  --warning-solid-hover: var(--color-amber-800);
+
+  --info: #a9b8ff;
+  --info-soft: #22307a;
+  --info-border: #4d60b8;
+  --info-solid: #3f5bd6;
+  --info-solid-hover: #5570e6;
+
+  --highlight: #dba8f5;
+  --highlight-soft: #38246b;
+  --highlight-border: #7a4fa3;
+  --highlight-solid: #8b45b5;
+  --highlight-solid-hover: #a05cc9;
+
+  --chart-1: #6d8bff;
+  --chart-2: #bd8900;
+  --chart-3: #1fa67d;
+  --chart-4: #c06fe0;
+  --chart-5: #f0647f;
+
+  --overlay: rgb(4 7 24 / 0.75);
+  --brand: #ffd21f;
+  --band: #0a1030;
+  --brand-soft: #2b3166;
+  --brand-border: #8a7a2e;
+  --ring: #ffd21f;
+  --header: #0a1030;
+  --header-foreground: #fff8dc;
+  --header-hover: #1d2a6b;
+}
+
+/* Oštre ivice i bez senki, kao na javnim stranicama; senku imaju samo prozori. */
+@theme {
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
+  --shadow-2xs: 0 0 #0000;
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
+  --shadow-md: 0 0 #0000;
+  --shadow-lg: 0 0 #0000;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+}
+
+@theme inline {
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-border: var(--brand-border);
+  --color-ring: var(--ring);
+  --color-band-mark: #ffd21f;
+  --color-header: var(--header);
+  --color-header-foreground: var(--header-foreground);
+  --color-header-hover: var(--header-hover);
+
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-overlay: var(--overlay);
+  --color-inverse: var(--inverse);
+  --color-inverse-foreground: var(--inverse-foreground);
+
+  --color-foreground: var(--foreground);
+  --color-body: var(--body);
+  --color-subtle: var(--subtle);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-faint: var(--faint);
+
+  --color-border: var(--border);
+  --color-border-soft: var(--border-soft);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-border: var(--success-border);
+  --color-success-solid: var(--success-solid);
+  --color-success-solid-hover: var(--success-solid-hover);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-border: var(--danger-border);
+  --color-danger-solid: var(--danger-solid);
+  --color-danger-solid-hover: var(--danger-solid-hover);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-border: var(--warning-border);
+  --color-warning-solid: var(--warning-solid);
+  --color-warning-solid-hover: var(--warning-solid-hover);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-border: var(--info-border);
+  --color-info-solid: var(--info-solid);
+  --color-info-solid-hover: var(--info-solid-hover);
+  --color-highlight: var(--highlight);
+  --color-highlight-soft: var(--highlight-soft);
+  --color-highlight-border: var(--highlight-border);
+  --color-highlight-solid: var(--highlight-solid);
+  --color-highlight-solid-hover: var(--highlight-solid-hover);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="range"] {
+    accent-color: var(--primary);
+  }
+  a,
+  button,
+  input,
+  select,
+  textarea {
+    &:focus-visible {
+      outline: 3px solid var(--ring);
+      outline-offset: 2px;
+    }
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
+  }
+  /* Bez animacije boja pri promeni teme (klasa se skida posle jednog frejma). */
+  .theme-switching,
+  .theme-switching * {
+    transition: none !important;
+  }
+}
+
+/*
+ * Boje varijanti za components/ui/Button. Namerno su u sloju `components`:
+ * klase iz `className` pozivaoca su u sloju `utilities`, pa uvek pobeđuju i ne
+ * zavise od redosleda generisanog CSS-a.
+ */
+@layer components {
+  /* Puna plava površina za glavni rezultat; tokeni teksta važe samo unutar nje. */
+  .band {
+    --foreground: #ffffff;
+    --body: #ffffff;
+    --subtle: #d9e1ff;
+    --muted-foreground: #d9e1ff;
+    --border: #6f8bee;
+    background-color: var(--band);
+    color: var(--foreground);
+  }
+  .btn-primary {
+    @apply bg-primary text-primary-foreground shadow-sm hover:bg-primary-hover;
+  }
+  .btn-secondary {
+    @apply border border-border bg-accent text-body hover:bg-accent-strong hover:text-foreground;
+  }
+  .btn-outline {
+    @apply border border-input bg-card text-foreground hover:border-foreground hover:bg-muted hover:text-foreground;
+  }
+  .btn-ghost {
+    @apply border border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground;
+  }
+  .btn-danger {
+    @apply bg-danger-solid text-white shadow-sm hover:bg-danger-solid-hover;
+  }
+  .btn-danger-soft {
+    @apply border border-danger-border bg-danger-soft text-danger hover:border-danger-solid hover:bg-danger-solid hover:text-white;
+  }
+  .btn-success {
+    @apply bg-success-solid text-white shadow-sm hover:bg-success-solid-hover;
+  }
+  .btn-warning {
+    @apply bg-warning-solid text-white shadow-sm hover:bg-warning-solid-hover;
+  }
+  .btn-glass {
+    @apply border border-border bg-foreground/5 text-foreground hover:bg-foreground/10;
+  }
+  .btn-link {
+    @apply bg-transparent text-brand shadow-none hover:underline;
+  }
+}

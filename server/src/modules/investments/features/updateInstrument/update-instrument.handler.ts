@@ -44,7 +44,8 @@ export class UpdateInstrumentHandler {
           standard_deviation,
           worst_year_drawdown,
         }),
-      );
+        // JSON krug izbacuje `undefined` polja; tip ostaje isti kao kod entiteta.
+      ) as Partial<NonNullable<typeof instrument.yields>>;
 
       Object.assign(instrument, instrumentData);
 

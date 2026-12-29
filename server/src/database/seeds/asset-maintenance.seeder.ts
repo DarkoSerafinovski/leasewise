@@ -5,6 +5,19 @@ import { AssetMaintenance } from '../../common/entities/asset-maintenance.entity
 import { faker } from '@faker-js/faker';
 import { Asset, AssetType } from 'src/common/entities/asset.entity';
 
+/** Okvirna cena (u evrima) i učestalost po vrsti održavanja. */
+const MAINTENANCE_PLANS: Record<
+  string,
+  { min: number; max: number; months: number }
+> = {
+  'Mali servis': { min: 120, max: 200, months: 12 },
+  'Veliki servis': { min: 400, max: 700, months: 60 },
+  'Redovno održavanje': { min: 100, max: 300, months: 12 },
+  'Čišćenje/Sanacija': { min: 120, max: 300, months: 12 },
+  Renoviranje: { min: 1500, max: 6000, months: 60 },
+};
+const DEFAULT_PLAN = { min: 100, max: 300, months: 12 };
+
 export default class AssetMaintenanceSeeder implements Seeder {
   public async run(dataSource: DataSource): Promise<void> {
     const assetRepo = dataSource.getRepository(Asset);
@@ -32,14 +45,14 @@ export default class AssetMaintenanceSeeder implements Seeder {
       });
 
       for (const type of selectedTypes) {
+        const plan = MAINTENANCE_PLANS[type.name] ?? DEFAULT_PLAN;
         const maintenance = maintenanceRepo.create({
           asset_id: asset.id,
           maintenance_type_id: type.id,
-          frequency_months: faker.helpers.arrayElement([6, 12, 24]),
-          estimated_cost: faker.number.float({
-            min: 100,
-            max: 2500,
-            fractionDigits: 2,
+          frequency_months: plan.months,
+          estimated_cost: faker.number.int({
+            min: plan.min,
+            max: plan.max,
           }),
         });
 

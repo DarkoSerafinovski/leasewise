@@ -1,0 +1,98 @@
+/* Boje dolaze iz `vehicle-scene.module.css`. */
+section.hero {
+  --split: linear-gradient(105deg, var(--ground) 54%, var(--ground-end) 54%);
+
+  display: grid;
+  border-bottom: 6px solid #14161c;
+  background: var(--ground);
+}
+
+.info {
+  padding: 1.5rem 1.25rem;
+}
+
+.model {
+  display: block;
+  font-size: clamp(2.25rem, 4.5vw, 3.75rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.price {
+  margin-top: 1.5rem;
+  font-size: clamp(2.5rem, 4.5vw, 3.75rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+
+.main,
+.second {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  padding: 0 1.5rem;
+  border: 2px solid var(--ink);
+  font-weight: 700;
+}
+
+.main {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.second:hover,
+.main:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+/* Put ide celom širinom, a auto uđe sa leve strane. */
+.stage {
+  align-self: end;
+  padding: 1rem 5% 0;
+  background: var(--split);
+}
+
+:global(.dark) section.hero {
+  border-color: #7d89c9;
+}
+
+.stage svg {
+  position: relative;
+  margin-bottom: -4.5%;
+  animation: arrive 900ms cubic-bezier(0.15, 0.75, 0.25, 1) both;
+}
+
+@keyframes arrive {
+  from {
+    transform: translateX(-120%);
+  }
+}
+
+@media (min-width: 64rem) {
+  section.hero {
+    background: var(--split);
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+
+  .info {
+    padding: 2.25rem;
+  }
+
+  .stage {
+    padding-top: 3rem;
+    background: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage svg {
+    animation: none;
+  }
+}

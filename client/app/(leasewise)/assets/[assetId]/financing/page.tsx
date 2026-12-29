@@ -10,7 +10,7 @@ export default async function AssetEligibleProductsPage({ params }: PageProps) {
   const { assetId } = await params;
 
   return (
-    <div className="p-6 space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-6">
       <EligibleProductsSection assetId={assetId} />
     </div>
   );

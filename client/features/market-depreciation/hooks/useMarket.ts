@@ -40,94 +40,10 @@ export const useMarketDepreciation = () => {
     }
   };
 
-  // 2. Kreiranje nove kategorije amortizacije
-  const createCategory = async (dto: {
-    category_name: string;
-    year_1_pct: number;
-    annual_avg_pct: number;
-    is_appreciation: boolean;
-  }) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await api.post("/market/categories", dto);
-      setCategories((prev) => [...prev, response.data]);
-      return response.data;
-    } catch (err: unknown) {
-      const errorObj = err as ApiErrorResponse;
-      const rawMessage = errorObj.response?.data?.message;
-      const message =
-        (Array.isArray(rawMessage) ? rawMessage[0] : rawMessage) ||
-        errorObj.message ||
-        "Greška prilikom kreiranja kategorije amortizacije.";
-      setError(message);
-      throw new Error(message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // 3. Izmena postojeće kategorije amortizacije
-  const updateCategory = async (
-    id: number,
-    dto: {
-      category_name?: string;
-      year_1_pct?: number;
-      annual_avg_pct?: number;
-      is_appreciation?: boolean;
-    },
-  ) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await api.patch(`/market/categories/${id}`, dto);
-      setCategories((prev) =>
-        prev.map((item) => (item.id === id ? response.data : item)),
-      );
-      return response.data;
-    } catch (err: unknown) {
-      const errorObj = err as ApiErrorResponse;
-      const rawMessage = errorObj.response?.data?.message;
-      const message =
-        (Array.isArray(rawMessage) ? rawMessage[0] : rawMessage) ||
-        errorObj.message ||
-        "Greška prilikom izmene kategorije amortizacije.";
-      setError(message);
-      throw new Error(message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // 4. Brisanje kategorije amortizacije
-  const removeCategory = async (id: number) => {
-    setLoading(true);
-    setError(null);
-    try {
-      await api.delete(`/market/categories/${id}`);
-      setCategories((prev) => prev.filter((item) => item.id !== id));
-    } catch (err: unknown) {
-      const errorObj = err as ApiErrorResponse;
-      const rawMessage = errorObj.response?.data?.message;
-      const message =
-        (Array.isArray(rawMessage) ? rawMessage[0] : rawMessage) ||
-        errorObj.message ||
-        "Greška prilikom brisanja kategorije amortizacije.";
-      setError(message);
-      throw new Error(message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return {
     categories,
-    setCategories,
     loading,
     error,
     fetchCategories,
-    createCategory,
-    updateCategory,
-    removeCategory,
   };
 };

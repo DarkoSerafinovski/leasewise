@@ -1,114 +1,91 @@
 "use client";
 
-import { useEffect } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { LoadingScreen } from "@/components/ui/LoadingScreen";
 import { ErrorScreen } from "@/components/ui/ErrorScreen";
-import { useAuth } from "@/context/AuthContext";
-import { useAssets } from "@/features/assets-catalog/hooks/useAssets";
-import { AssetTopBar } from "../components/AssetTopBar";
-import { AssetHeader } from "../components/AssetHeader";
-import { AssetSpecificDetails } from "../components/AssetSpecificDetails";
-import { AssetFeaturesList } from "../components/AssetFeaturesList";
-import { AssetMaintenancesList } from "../components/AssetMaintenancesList";
-import { AssetMarketCategoryCard } from "../components/AssetMarketCategoryCard";
-import { AssetInsurancesList } from "../components/AssetInsurancesList";
-import { AssetValuationCard } from "../components/AssetValuationCard";
-import { AssetTcoCard } from "../components/AssetTcoCard";
+import { LoadingScreen } from "@/components/ui/LoadingScreen";
+import { UserRole, useAuth } from "@/context/AuthContext";
+import { useVehicle } from "@/features/assets-catalog/hooks/useVehicles";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { formatMoney, formatMonths } from "@/lib/format";
+import { OwnershipCost } from "../components/OwnershipCost";
+import { PriceList } from "../components/PriceList";
+import { VehicleHero } from "../components/VehicleHero";
+
+/** `KASKO_PUNO` iz baze postaje „Kasko puno“. */
+const formatInsuranceType = (type: string) => {
+  const text = type.replace(/_/g, " ").toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
 
 export default function AssetDetailsView() {
-  const params = useParams();
+  const { assetId } = useParams<{ assetId: string }>();
   const router = useRouter();
-  const assetId = params.assetId as string;
-
   const { user } = useAuth();
+  const { data: asset, error, isPending } = useVehicle(assetId);
 
-  const {
-    fetchAssetById,
-    selectedAsset,
-    detailLoading,
-    detailError,
-    valuationData,
-    valuationLoading,
-    valuationError,
-    fetchAssetValuation,
-    tcoData,
-    tcoLoading,
-    tcoError,
-    fetchAssetTco,
-  } = useAssets();
+  if (isPending) return <LoadingScreen message="Učitavanje vozila..." />;
 
-  useEffect(() => {
-    if (assetId) {
-      fetchAssetById(assetId);
-    }
-  }, [assetId]);
-
-  if (detailLoading) {
-    return <LoadingScreen message="Učitavanje detalja imovine..." />;
-  }
-
-  if (detailError) {
+  // Platforma trenutno radi samo sa vozilima; nekretnine ostaju u bazi.
+  if (error || asset.asset_type !== "vehicle") {
     return (
       <ErrorScreen
-        error={detailError}
-        onAction={() => router.back()}
-        actionLabel="Nazad na listu"
+        title="Vozilo nije pronađeno"
+        error={
+          error
+            ? getApiErrorMessage(error, "Vozilo trenutno nije dostupno.")
+            : "Platforma trenutno radi samo sa vozilima."
+        }
+        onAction={() => router.push("/assets")}
+        actionLabel="Nazad na katalog"
       />
     );
   }
 
-  if (!selectedAsset) {
-    return null;
-  }
+  const { currency } = asset;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 p-6 lg:p-10">
-      <div className="max-w-6xl mx-auto space-y-8">
-        <AssetTopBar
-          onBack={() => router.push("/assets")}
-          isProperty={selectedAsset.asset_type === "property"}
+    <div className="space-y-6">
+      <Link
+        href="/assets"
+        className="block w-fit font-semibold underline underline-offset-4"
+      >
+        Nazad na katalog
+      </Link>
+
+      <VehicleHero asset={asset} isAdmin={user?.role === UserRole.ADMIN} />
+      <OwnershipCost asset={asset} />
+
+      <div className="grid gap-10 pt-4 lg:grid-cols-3">
+        <PriceList
+          title="Dodatna oprema"
+          emptyText="Ovo vozilo nema dodatnu opremu."
+          items={(asset.assetFeatures ?? []).map((item) => ({
+            key: item.feature_id,
+            name: item.feature.name,
+            price: `+${formatMoney(item.price_impact, currency)}`,
+          }))}
         />
-        <AssetHeader selectedAsset={selectedAsset} role={user?.role} />
-
-        {/* Glavni grid sa detaljima i listama */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 space-y-6">
-            <AssetSpecificDetails selectedAsset={selectedAsset} />
-            <AssetFeaturesList selectedAsset={selectedAsset} />
-            <AssetMaintenancesList selectedAsset={selectedAsset} />
-          </div>
-
-          <div className="space-y-6">
-            <AssetMarketCategoryCard selectedAsset={selectedAsset} />
-            <AssetInsurancesList selectedAsset={selectedAsset} />
-          </div>
-        </div>
-
-        {/* Finansijske analize i kalkulatori u punoj širini na dnu */}
-        <div className="space-y-6 pt-4 border-t border-slate-200">
-          <h3 className="text-xl font-bold text-slate-900">
-            Finansijska analiza i procene
-          </h3>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <AssetValuationCard
-              assetId={assetId}
-              fetchValuation={fetchAssetValuation}
-              loading={valuationLoading}
-              error={valuationError}
-              data={valuationData}
-            />
-
-            <AssetTcoCard
-              assetId={assetId}
-              fetchTco={fetchAssetTco}
-              loading={tcoLoading}
-              error={tcoError}
-              data={tcoData}
-            />
-          </div>
-        </div>
+        <PriceList
+          title="Servisi"
+          emptyText="Servisi nisu uneti."
+          items={(asset.maintenances ?? []).map((item) => ({
+            key: item.id,
+            name: item.maintenanceType.name,
+            detail: `Na ${formatMonths(item.frequency_months)}. ${item.maintenanceType.description ?? ""}`,
+            price: formatMoney(item.estimated_cost, currency),
+          }))}
+        />
+        <PriceList
+          title="Osiguranje"
+          emptyText="Osiguranje nije uneto."
+          items={(asset.insurances ?? []).map((item) => ({
+            key: item.id,
+            name: formatInsuranceType(item.insurance_type),
+            detail: "Godišnja premija",
+            price: formatMoney(item.annual_premium, currency),
+          }))}
+        />
       </div>
     </div>
   );

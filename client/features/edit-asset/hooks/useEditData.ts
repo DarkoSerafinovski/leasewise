@@ -48,7 +48,7 @@ export function useEditData() {
       setError(null);
 
       const { data } = await api.get<MaintenanceType[]>("/maintenances/types", {
-        params: { target },
+        params: { targetType: target },
       });
 
       setMaintenanceTypes(data);
@@ -137,6 +137,7 @@ export function useEditData() {
                     ? Number(formData.vehicle.production_year)
                     : undefined,
                 fuel_type: formData.vehicle.fuel_type,
+                body_type: formData.vehicle.body_type,
               }
             : undefined,
         assetFeatures: formData.assetFeatures?.map((af) => ({

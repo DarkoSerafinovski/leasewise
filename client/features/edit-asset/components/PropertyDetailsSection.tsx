@@ -1,6 +1,6 @@
 import React from "react";
 import { AssetDetails } from "../../assets-catalog/types/assets";
-import { Maximize2, MapPin, DollarSign, Receipt } from "lucide-react";
+import { Maximize2, MapPin, Euro, Receipt } from "lucide-react";
 import { Input } from "@/components/ui/Input";
 
 interface PropertyDetailsSectionProps {
@@ -16,10 +16,12 @@ export const PropertyDetailsSection: React.FC<PropertyDetailsSectionProps> = ({
   const currencySymbol = selectedAsset.currency || "EUR";
 
   return (
-    <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-6 lg:p-8 backdrop-blur-sm space-y-6">
-      <div className="border-b border-slate-800 pb-4">
-        <h2 className="text-xl font-bold text-white">Detalji nekretnine</h2>
-        <p className="text-sm text-slate-400 mt-1">
+    <div className="space-y-6 border-t-2 border-foreground pt-5">
+      <div className="border-b border-border pb-4">
+        <h2 className="text-2xl font-extrabold tracking-tight">
+          Detalji nekretnine
+        </h2>
+        <p className="mt-1 text-subtle">
           Izmenite specifične karakteristike, kvadraturu i finansijske parametre
           nekretnine.
         </p>
@@ -47,7 +49,7 @@ export const PropertyDetailsSection: React.FC<PropertyDetailsSectionProps> = ({
 
         <Input
           label={`Procenjena mesečna kirija (${currencySymbol})`}
-          icon={DollarSign}
+          icon={Euro}
           type="number"
           step="0.01"
           value={property?.estimated_monthly_rent ?? ""}

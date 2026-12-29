@@ -1,3 +1,4 @@
+import { formatMonths } from 'src/common/text/months';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Asset } from 'src/common/entities/asset.entity';
@@ -28,8 +29,9 @@ export class GetAssetFinancialProfileHandler {
 
     const monthlyMaintenance = asset.maintenances.reduce((total, maint) => {
       const cost = Number(maint.estimated_cost);
-      const frequency = maint.frequency_months;
-      return total + cost / frequency;
+      const frequency = Number(maint.frequency_months);
+      // Zaštita od deljenja nulom za loše unete podatke (DTO traži >= 1).
+      return frequency > 0 ? total + cost / frequency : total;
     }, 0);
 
     const monthlyHoldingCost =
@@ -38,9 +40,12 @@ export class GetAssetFinancialProfileHandler {
     const maintenanceBreakdown = asset.maintenances.map((m) => ({
       type: m.maintenanceType?.name || 'Nepoznato',
       monthly_impact:
-        Math.round((Number(m.estimated_cost) / m.frequency_months) * 100) / 100,
+        m.frequency_months > 0
+          ? Math.round((Number(m.estimated_cost) / m.frequency_months) * 100) /
+            100
+          : 0,
       full_cost: Number(m.estimated_cost),
-      frequency: `${m.frequency_months} meseci`,
+      frequency: formatMonths(m.frequency_months),
     }));
 
     const insuranceBreakdown = asset.insurances.map((i) => ({

@@ -1,3 +1,4 @@
+import { calculateAssetTotalPrice } from 'src/common/finance/asset-price';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Asset } from 'src/common/entities/asset.entity';
@@ -40,6 +41,13 @@ export class GetAssetsHandler {
       });
     }
 
+    const search = filters.search?.trim();
+    if (search) {
+      query.andWhere(`CONCAT(vehicle.make, ' ', vehicle.model) ILIKE :search`, {
+        search: `%${search}%`,
+      });
+    }
+
     if (filters.make) {
       query.andWhere('vehicle.make ILIKE :make', { make: `%${filters.make}%` });
     }
@@ -65,6 +73,12 @@ export class GetAssetsHandler {
     if (filters.fuelTypes && filters.fuelTypes.length > 0) {
       query.andWhere('vehicle.fuel_type IN (:...fuels)', {
         fuels: filters.fuelTypes,
+      });
+    }
+
+    if (filters.bodyTypes && filters.bodyTypes.length > 0) {
+      query.andWhere('vehicle.body_type IN (:...bodies)', {
+        bodies: filters.bodyTypes,
       });
     }
 
@@ -139,14 +153,14 @@ export class GetAssetsHandler {
         query.orderBy(`asset.${sortBy}`, order);
       }
     } else {
-      query.orderBy('asset.created_at', order);
+      query.orderBy('asset.base_price', order);
     }
 
     const [data, total] = await query.getManyAndCount();
 
     const dataWithTotals = data.map((asset) => ({
       ...asset,
-      total_price: this.calculateTotalPrice(asset),
+      total_price: calculateAssetTotalPrice(asset),
     }));
 
     return {
@@ -157,15 +171,5 @@ export class GetAssetsHandler {
         lastPage: Math.ceil(total / limit),
       },
     };
-  }
-
-  private calculateTotalPrice(asset: Asset): number {
-    const basePrice = Number(asset.base_price);
-    const featuresImpact =
-      asset.assetFeatures?.reduce((sum, af) => {
-        return sum + Number(af.price_impact);
-      }, 0) || 0;
-
-    return basePrice + featuresImpact;
   }
 }

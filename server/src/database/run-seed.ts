@@ -5,6 +5,8 @@ import MainSeeder from './seeds/main.seeder';
 (async () => {
   try {
     await AppDataSource.initialize();
+    // Šema više ne nastaje preko synchronize (Korak 3A), pa seed prvo primenjuje migracije.
+    await AppDataSource.runMigrations();
     await runSeeders(AppDataSource, {
       seeds: [MainSeeder],
     });

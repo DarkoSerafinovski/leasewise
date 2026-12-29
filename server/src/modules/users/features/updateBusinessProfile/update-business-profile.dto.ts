@@ -1,4 +1,10 @@
-import { IsNumber, IsBoolean, IsOptional, Min } from 'class-validator';
+import {
+  IsNumber,
+  IsBoolean,
+  IsOptional,
+  Min,
+  ValidateIf,
+} from 'class-validator';
 
 export class UpdateBusinessDto {
   @IsNumber(
@@ -24,4 +30,23 @@ export class UpdateBusinessDto {
   @IsBoolean({ message: 'Sistem PDV-a mora biti true ili false' })
   @IsOptional()
   is_tax_payer?: boolean;
+
+  /** Može biti negativna (gubitak); `null` briše podatak. */
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 }, { message: 'Neto dobit mora biti broj' })
+  net_profit?: number | null;
+
+  /** `null` briše podatak. */
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 }, { message: 'Ušteđevina mora biti broj' })
+  @Min(0, { message: 'Ušteđevina ne može biti negativna' })
+  savings?: number | null;
+
+  @ValidateIf((o: { credit_limits?: number }) => o.credit_limits !== undefined)
+  @IsNumber(
+    { maxDecimalPlaces: 2 },
+    { message: 'Limiti kartica i minusa moraju biti broj' },
+  )
+  @Min(0, { message: 'Limiti kartica i minusa ne mogu biti negativni' })
+  credit_limits?: number;
 }

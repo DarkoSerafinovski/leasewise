@@ -1,7 +1,9 @@
 import { api } from "@/lib/api";
 import { LoginFormData } from "@/features/login/types/login";
 import {
+  BusinessProfile,
   BusinessRegisterPayload,
+  IndividualProfile,
   IndividualRegisterPayload,
 } from "@/features/register/types/register";
 
@@ -14,7 +16,6 @@ export interface UserPayload {
 }
 
 export interface AuthResponse {
-  access_token: string;
   user: UserPayload;
 }
 
@@ -27,7 +28,6 @@ export const authService = {
   async registerIndividual(
     payload: IndividualRegisterPayload,
   ): Promise<AuthResponse> {
-    console.log(payload);
     const response = await api.post<AuthResponse>(
       "/users/register/individual",
       payload,
@@ -38,7 +38,6 @@ export const authService = {
   async registerBusiness(
     payload: BusinessRegisterPayload,
   ): Promise<AuthResponse> {
-    console.log(payload);
     const response = await api.post<AuthResponse>(
       "/users/register/business",
       payload,
@@ -46,6 +45,19 @@ export const authService = {
     return response.data;
   },
 
+  /** Nov nalog za korisnika kog je Google potvrdio; odmah je i prijavljen. */
+  async registerWithGoogle(
+    kind: "individual" | "business",
+    profile: IndividualProfile | BusinessProfile,
+  ): Promise<AuthResponse> {
+    const response = await api.post<AuthResponse>(
+      `/auth/google/signup/${kind}`,
+      profile,
+    );
+    return response.data;
+  },
+
+  /** Clears the httpOnly session cookie on the backend. */
   async logoutOnServer(): Promise<void> {
     await api.post("/auth/logout");
   },

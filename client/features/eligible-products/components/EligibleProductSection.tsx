@@ -1,139 +1,173 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
-import { Pagination } from "@/components/ui/Pagination";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { RangeField } from "@/features/landing/components/RangeField";
+import { useProviders } from "@/features/providers/hooks/useProviders";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { formatMoney, formatMonths, formatPercent } from "@/lib/format";
+import { useVehicle } from "@/features/assets-catalog/hooks/useVehicles";
 import { useEligibleProducts } from "../hooks/useEligibleProduct";
 import {
-  EligibleProductFilterValue,
-  GetEligibleProductsFilterDto,
+  readFinancingTerms,
+  TERM_LIMITS,
+  toTermsQuery,
+} from "../financing-terms";
+import { rankOffers } from "../rank-offers";
+import type {
+  EligibleProduct,
+  EligibleProductFilters,
+  OfferTerms,
 } from "../types/product";
 import { EligibleProductsFilterBar } from "./EligibleProductsFilterBar";
-import { FinancialProductCard } from "@/features/financial-products/components/FinancialProductCard";
-import { useProviders } from "@/features/providers/hooks/useProviders";
+import { OfferCard } from "./OfferCard";
+import styles from "./offers.module.css";
 
 interface EligibleProductsSectionProps {
   assetId: string;
 }
 
-const ITEMS_PER_PAGE = 6;
-
 export function EligibleProductsSection({
   assetId,
 }: EligibleProductsSectionProps) {
-  const router = useRouter();
-  const { products, loading, error, fetchEligibleProducts } =
-    useEligibleProducts(assetId);
+  const [filters, setFilters] = useState<EligibleProductFilters>({});
+  const searchParams = useSearchParams();
+  const [terms, setTerms] = useState<OfferTerms>({
+    downPaymentPct: 20,
+    tenureMonths: 60,
+    ...readFinancingTerms(searchParams),
+  });
   const { providers, fetchProviders } = useProviders();
-
-  const [filters, setFilters] = useState<GetEligibleProductsFilterDto>({});
-  const [currentPage, setCurrentPage] = useState<number>(1);
+  const { data: vehicle } = useVehicle(assetId);
+  const {
+    data: products,
+    error,
+    isPending,
+  } = useEligibleProducts(assetId, filters, terms);
 
   useEffect(() => {
     fetchProviders();
   }, [fetchProviders]);
 
-  const loadProducts = useCallback(() => {
-    fetchEligibleProducts(filters);
-  }, [fetchEligibleProducts, filters]);
-
-  useEffect(() => {
-    loadProducts();
-  }, [loadProducts]);
-
-  const totalPages = Math.ceil(products.length / ITEMS_PER_PAGE);
-
-  const paginatedProducts = useMemo(() => {
-    const start = (currentPage - 1) * ITEMS_PER_PAGE;
-    return products.slice(start, start + ITEMS_PER_PAGE);
-  }, [products, currentPage]);
-
-  const handleFilterChange = (
-    key: keyof GetEligibleProductsFilterDto,
-    value: EligibleProductFilterValue,
-  ) => {
-    setFilters((prev) => ({ ...prev, [key]: value }));
-    setCurrentPage(1);
-  };
-
-  const handleReset = () => {
-    setFilters({});
-    setCurrentPage(1);
-  };
+  // Zakup ima nižu ratu jer se vozilo vraća, pa se ne poredi sa otplatom.
+  const isRental = (product: EligibleProduct) =>
+    product.product_type === "OPERATING_LEASE";
+  const groups = [
+    {
+      title: "Vozilo ostaje vaše",
+      text: "Otplaćujete celu cenu vozila.",
+      offers: rankOffers((products ?? []).filter((p) => !isRental(p))),
+    },
+    {
+      title: "Vozilo vraćate na kraju",
+      text: "Plaćate samo korišćenje, pa je rata niža.",
+      offers: rankOffers((products ?? []).filter(isRental)),
+    },
+  ].filter((group) => group.offers.length > 0);
+  const offers = groups.flatMap((group) => group.offers);
+  const hasPayments = offers.some(({ product }) => product.suitability);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-bold text-white tracking-tight">
-            Odgovarajući finansijski proizvodi
-          </h2>
-          <p className="text-xs text-slate-400">
-            Pregledajte ponude banaka i lizing kuća koje odgovaraju
-            specifikacijama ove imovine.
+      <Link
+        href={`/assets/${assetId}`}
+        className="block w-fit font-semibold underline underline-offset-4"
+      >
+        Nazad na vozilo
+      </Link>
+
+      <section className={styles.terms}>
+        <div>
+          <h1 className="text-4xl leading-none font-extrabold tracking-tight text-balance sm:text-5xl">
+            {vehicle
+              ? `Ko finansira ${vehicle.name}?`
+              : "Ponude za vaše vozilo"}
+          </h1>
+          <p className="mt-3 text-lg">
+            {vehicle &&
+              `Cena sa opremom je ${formatMoney(vehicle.total_price, vehicle.currency)}. `}
+            Povoljnija ponuda je dalje na putu.
           </p>
         </div>
-
-        <button
-          type="button"
-          onClick={() => router.push(`/assets/${assetId}`)}
-          className="inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-slate-300 font-medium px-4 py-2.5 rounded-xl transition-all duration-200 border border-slate-800 text-xs w-fit cursor-pointer"
-        >
-          <ArrowLeft className="w-3.5 h-3.5 text-cyan-400" />
-          <span>Nazad na asset</span>
-        </button>
-      </div>
+        {hasPayments && (
+          <div className={styles.sliders}>
+            <RangeField
+              label="Učešće"
+              value={terms.downPaymentPct}
+              display={formatPercent(terms.downPaymentPct)}
+              {...TERM_LIMITS.downPaymentPct}
+              step={1}
+              onChange={(downPaymentPct) =>
+                setTerms({ ...terms, downPaymentPct })
+              }
+            />
+            <RangeField
+              label="Rok otplate"
+              value={terms.tenureMonths}
+              display={formatMonths(terms.tenureMonths)}
+              {...TERM_LIMITS.tenureMonths}
+              step={12}
+              onChange={(tenureMonths) => setTerms({ ...terms, tenureMonths })}
+            />
+          </div>
+        )}
+        {!hasPayments && offers.length > 0 && (
+          <p className="font-semibold">
+            Kada{" "}
+            <Link
+              href="/dashboard/profile"
+              className="underline underline-offset-4"
+            >
+              u profilu unesete prihod
+            </Link>
+            , uz svaku ponudu videćete i mesečnu ratu.
+          </p>
+        )}
+      </section>
 
       <EligibleProductsFilterBar
         filters={filters}
-        onFilterChange={handleFilterChange}
-        onReset={handleReset}
+        onChange={setFilters}
         providers={providers}
       />
 
-      {error && (
-        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-sm">
-          {error}
-        </div>
-      )}
-
-      {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div
-              key={i}
-              className="h-64 rounded-2xl bg-slate-900/50 border border-slate-800 animate-pulse"
-            />
+      {error ? (
+        <p className="border-2 border-danger p-5 font-semibold text-danger">
+          {getApiErrorMessage(error, "Ponude trenutno nisu dostupne.")}
+        </p>
+      ) : isPending ? (
+        <div className={styles.offers} aria-label="Učitavanje ponuda">
+          {[0, 1, 2].map((key) => (
+            <div key={key} className="h-56 animate-pulse bg-muted" />
           ))}
         </div>
-      ) : paginatedProducts.length === 0 ? (
-        <div className="text-center py-16 bg-[#0a0f1d] border border-slate-800/80 rounded-2xl">
-          <p className="text-slate-400 text-sm font-medium">
-            Nema pronađenih finansijskih proizvoda za izabrane filtere i ovu
-            imovinu.
-          </p>
-        </div>
+      ) : offers.length === 0 ? (
+        <p className="border-2 border-border p-8 text-lg">
+          Nijedna ponuda ne odgovara izboru. Promenite vrstu finansiranja ili
+          banku.
+        </p>
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {paginatedProducts.map((product) => (
-              <FinancialProductCard
-                key={product.id}
-                product={product}
-                inCatalog={true}
-                onSelect={() =>
-                  router.push(`/assets/${assetId}/financing/${product.id}`)
-                }
-              />
-            ))}
-          </div>
-
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPageChange={(page) => setCurrentPage(page)}
-          />
+          {groups.map(({ title, text, offers: groupOffers }) => (
+            <section key={title}>
+              <h2 className="text-3xl font-extrabold tracking-tight">
+                {title}
+              </h2>
+              <p className="mt-1 mb-4 text-lg text-subtle">{text}</p>
+              <div className={styles.offers}>
+                {groupOffers.map((offer) => (
+                  <OfferCard
+                    key={offer.product.id}
+                    offer={offer}
+                    terms={terms}
+                    carBody={vehicle?.vehicle?.body_type}
+                    href={`/assets/${assetId}/financing/${offer.product.id}?${toTermsQuery(terms)}`}
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
         </>
       )}
     </div>

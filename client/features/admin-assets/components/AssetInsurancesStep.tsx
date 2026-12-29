@@ -1,7 +1,7 @@
 import React, { useEffect } from "react";
-import { Plus, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { AssetInsuranceRow } from "./AssetInsuranceRow";
+import { AssetInsuranceRow } from "@/features/asset-form/components/AssetInsuranceRow";
+import { toNumberOrEmpty } from "@/features/asset-form/components/rowTone";
 
 interface InsuranceItem {
   insurance_type: string;
@@ -90,13 +90,11 @@ export const AssetInsurancesStep: React.FC<AssetInsurancesStepProps> = ({
   };
 
   return (
-    <div className="space-y-6 text-slate-900">
-      <div className="mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
-        <div className="pb-2">
-          <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-            5. Osiguranje
-          </h2>
-          <p className="text-xs text-slate-600 mt-1">
+    <div className="space-y-6 text-foreground">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h2 className="text-2xl font-extrabold tracking-tight">Osiguranje</h2>
+          <p className="mt-1 text-subtle">
             Definišite polise osiguranja i godišnje premije.
           </p>
         </div>
@@ -105,21 +103,16 @@ export const AssetInsurancesStep: React.FC<AssetInsurancesStepProps> = ({
           variant="outline"
           onClick={handleAddInsurance}
           disabled={insurances.length >= availableOptions.length}
-          className="bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border-emerald-200 hover:border-emerald-600 text-xs font-bold uppercase tracking-wider h-9 px-3 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
         >
-          <Plus className="h-4 w-4 mr-1.5" />
           Dodaj osiguranje
         </Button>
       </div>
 
       <div className="space-y-4">
         {insurances.length === 0 ? (
-          <div className="text-center p-6 border border-dashed border-slate-300 bg-slate-50 rounded-2xl">
-            <ShieldAlert className="h-8 w-8 text-slate-400 mx-auto mb-2" />
-            <p className="text-sm font-medium text-slate-700">
-              Nema unetog osiguranja.
-            </p>
-            <p className="text-xs text-slate-500 mt-1">
+          <div className="border-2 border-border p-6">
+            <p className="font-semibold">Nema unetog osiguranja.</p>
+            <p className="mt-1 text-subtle">
               Kliknite na dugme iznad da dodate osiguranje.
             </p>
           </div>
@@ -127,13 +120,16 @@ export const AssetInsurancesStep: React.FC<AssetInsurancesStepProps> = ({
           insurances.map((item, index) => (
             <AssetInsuranceRow
               key={index}
-              item={item}
               index={index}
-              insurances={insurances}
-              availableOptions={availableOptions}
+              insuranceType={item.insurance_type}
+              annualPremium={item.annual_premium}
+              selectedTypes={insurances.map((ins) => ins.insurance_type)}
+              options={availableOptions}
               currencySymbol={currency}
               onTypeChange={handleTypeChange}
-              onPremiumChange={handlePremiumChange}
+              onPremiumChange={(i, raw) =>
+                handlePremiumChange(i, toNumberOrEmpty(raw))
+              }
               onRemove={handleRemoveInsurance}
               isMandatory={false}
             />

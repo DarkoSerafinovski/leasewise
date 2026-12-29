@@ -6,12 +6,11 @@ interface UserPayloadData {
   role: UserRole.INDIVIDUAL | UserRole.BUSINESS;
 }
 
-export type EmploymentStatus = "employed" | "self-employed" | "unemployed";
+export type EmploymentStatus = "employed" | "self_employed" | "unemployed";
 
 export interface IndividualProfile {
   first_name: string;
   last_name: string;
-  jmbg: string;
   employment_status: EmploymentStatus;
   employment_start_date: string;
   is_permanently_employed: boolean;
@@ -28,6 +27,13 @@ export interface BusinessProfile {
   is_tax_payer: boolean;
   founded_date: string;
   external_monthly_debt: number;
+}
+
+/** Google nalog umesto emaila i lozinke. */
+export interface GoogleAccount {
+  email: string;
+  firstName: string;
+  lastName: string;
 }
 
 export interface IndividualRegisterPayload {
@@ -48,7 +54,6 @@ export interface RegisterFormData {
 
   first_name: string;
   last_name: string;
-  jmbg: string;
   employment_status: EmploymentStatus;
   employment_start_date: string;
   is_permanently_employed: boolean;

@@ -1,12 +1,18 @@
 import {
-  Entity,
-  PrimaryGeneratedColumn,
   Column,
-  ManyToOne,
+  Entity,
+  Index,
   JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn,
 } from 'typeorm';
 import { MarketInstrument } from './market-instrument.entity';
 
+@Index('IDX_market_correlations_instruments', [
+  'instrument_a_id',
+  'instrument_b_id',
+])
+@Index('IDX_market_correlations_instrument_b_id', ['instrument_b_id'])
 @Entity('market_correlations')
 export class MarketCorrelation {
   @PrimaryGeneratedColumn('uuid')

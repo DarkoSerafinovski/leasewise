@@ -4,7 +4,6 @@ import {
   IsString,
   MinLength,
   IsEnum,
-  IsBoolean,
   IsOptional,
 } from 'class-validator';
 import { UserRole, AuthMethod } from '../../../common/entities/user.entity';
@@ -29,7 +28,6 @@ export class CreateUserDto {
   @IsOptional()
   auth_method?: AuthMethod;
 
-  @IsBoolean({ message: 'isActive mora biti boolean vrednost' })
-  @IsOptional()
-  isActive?: boolean;
+  // isActive is intentionally not accepted from clients: the entity default
+  // (true) applies on registration and only admins change it (toggle-status).
 }

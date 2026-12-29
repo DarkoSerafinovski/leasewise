@@ -1,6 +1,8 @@
 "use client";
 
 import React, { createContext, useContext, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { USER_STORAGE_KEY } from "@/lib/api";
 
 export enum UserRole {
   ADMIN = "admin",
@@ -17,80 +19,80 @@ interface User {
 }
 
 interface AuthState {
-  token: string | null;
   user: User | null;
   isHydrated: boolean;
 }
 
 interface AuthContextType {
   user: User | null;
-  token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (token: string, user: User) => void;
+  login: (user: User) => void;
   logout: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Left over from the old localStorage token flow; removed on load/logout.
+const LEGACY_TOKEN_KEY = "leasewise_token";
+/** Najduže trajanje prijave na serveru (`SESSION_MAX_MS`). */
+const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
+
+const roleCookie = (value: string, maxAge: number) => {
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `role=${value}; path=/; max-age=${maxAge}; SameSite=Lax${secure}`;
+};
+
+/**
+ * The JWT and the refresh token live in httpOnly cookies set by the backend.
+ * Here we keep only non-sensitive UI data: the user profile (localStorage) and
+ * the `role` cookie that client/proxy.ts uses for route redirects. Real
+ * authorization is always enforced by the backend.
+ */
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [authState, setAuthState] = useState<AuthState>(() => {
     if (typeof window === "undefined") {
-      return { token: null, user: null, isHydrated: false };
+      return { user: null, isHydrated: false };
     }
 
-    const storedToken = localStorage.getItem("leasewise_token");
-    const storedUser = localStorage.getItem("leasewise_user");
+    localStorage.removeItem(LEGACY_TOKEN_KEY);
+    const storedUser = localStorage.getItem(USER_STORAGE_KEY);
 
-    if (storedToken && storedUser) {
+    if (storedUser) {
       try {
-        return {
-          token: storedToken,
-          user: JSON.parse(storedUser) as User,
-          isHydrated: true,
-        };
+        return { user: JSON.parse(storedUser) as User, isHydrated: true };
       } catch {
-        return { token: null, user: null, isHydrated: true };
+        return { user: null, isHydrated: true };
       }
     }
 
-    return { token: null, user: null, isHydrated: true };
+    return { user: null, isHydrated: true };
   });
 
-  const login = (newToken: string, newUser: User) => {
-    setAuthState({
-      token: newToken,
-      user: newUser,
-      isHydrated: true,
-    });
-    localStorage.setItem("leasewise_token", newToken);
-    localStorage.setItem("leasewise_user", JSON.stringify(newUser));
+  const queryClient = useQueryClient();
 
-    const maxAge = 60 * 60 * 24;
-
-    document.cookie = `token=${newToken}; path=/; max-age=${maxAge}; SameSite=Strict; Secure;`;
-
-    document.cookie = `role=${newUser.role}; path=/; max-age=${maxAge}; SameSite=Strict; Secure;`;
+  // Keš API odgovora pripada jednom korisniku: briše se pri prijavi i odjavi,
+  // da sledeći nalog na istom browseru ne vidi tuđe podatke.
+  const login = (newUser: User) => {
+    queryClient.clear();
+    setAuthState({ user: newUser, isHydrated: true });
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(newUser));
+    roleCookie(newUser.role, SESSION_MAX_AGE_SECONDS);
   };
 
   const logout = () => {
-    setAuthState({
-      token: null,
-      user: null,
-      isHydrated: true,
-    });
-    localStorage.removeItem("leasewise_token");
-    localStorage.removeItem("leasewise_user");
-    document.cookie = "token=; path=/; max-age=0; SameSite=Strict; Secure;";
-    document.cookie = "role=; path=/; max-age=0; SameSite=Strict; Secure;";
+    queryClient.clear();
+    setAuthState({ user: null, isHydrated: true });
+    localStorage.removeItem(USER_STORAGE_KEY);
+    localStorage.removeItem(LEGACY_TOKEN_KEY);
+    roleCookie("", 0);
   };
 
   return (
     <AuthContext.Provider
       value={{
         user: authState.user,
-        token: authState.token,
-        isAuthenticated: !!authState.token,
+        isAuthenticated: !!authState.user,
         isLoading: !authState.isHydrated,
         login,
         logout,

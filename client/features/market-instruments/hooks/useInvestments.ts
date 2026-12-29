@@ -108,6 +108,7 @@ export const useInvestments = () => {
     instruments,
     loading,
     error,
+    clearError: () => setError(null),
     fetchInstruments,
     createInstrument,
     updateInstrument,

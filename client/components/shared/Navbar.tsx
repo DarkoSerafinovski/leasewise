@@ -1,121 +1,95 @@
 "use client";
 
-import React, { useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { LogOut } from "lucide-react";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { useAuth, UserRole } from "@/context/AuthContext";
-import { LogOut, LayoutDashboard, Calculator } from "lucide-react";
 import { useLogout } from "@/features/auth/hooks/useLogout";
+import { MobileMenu } from "./MobileMenu";
+import { getMainLinks } from "./navigation";
 
 const emptySubscribe = () => () => {};
 
+/** Jedina gornja traka: ista na javnim stranicama i na nalogu. */
 export default function Navbar() {
+  const pathname = usePathname();
   const { isAuthenticated, user } = useAuth();
-  const isAdmin = user?.role === UserRole.ADMIN;
+  const { handleLogout, isLoggingOut } = useLogout();
 
+  // Sesija postoji samo u browseru, pa se do hydration-a prikazuje kao gost.
   const isMounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
     () => false,
   );
-
-  const { handleLogout, isLoggingOut } = useLogout();
-
-  // Rute za obične korisnike
-  const userRoutes = [
-    { label: "Katalog", href: "/assets" },
-    { label: "Moje Simulacije", href: "/simulations" },
-  ];
-
-  // Rute za admine (po potrebi se ovde lako dodaju nove)
-  const adminRoutes = [{ label: "Katalog", href: "/assets" }];
-
-  const activeRoutes = isAdmin ? adminRoutes : userRoutes;
-  const dashboardHref = isAdmin ? "/admin" : "/dashboard";
+  const isSignedIn = isMounted && isAuthenticated;
+  const role = isSignedIn ? user?.role : undefined;
+  const isAdmin = role === UserRole.ADMIN;
 
   return (
-    <nav className="border-b border-slate-200 bg-white/85 backdrop-blur-md sticky top-0 z-50 w-full text-slate-900 shadow-2xs">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16 items-center">
-          {/* Logo & Glavna Navigacija */}
-          <div className="flex items-center gap-8">
-            <Link
-              href="/"
-              className="flex items-center gap-2 font-bold text-xl tracking-tight text-slate-900 group"
-            >
-              <span>
-                Lease<span className="text-emerald-600">wise</span>
-              </span>
-            </Link>
+    <header className="sticky top-0 z-50 flex h-16 w-full items-center gap-1 bg-header px-4 text-header-foreground sm:gap-4 sm:px-6">
+      <Link
+        href="/"
+        className="mr-auto text-2xl font-extrabold tracking-tight md:mr-8"
+      >
+        Leasewise
+      </Link>
 
-            {/* Linkovi u zavsnosti od uloge */}
-            {isMounted && isAuthenticated && (
-              <div className="hidden md:flex items-center gap-6">
-                {activeRoutes.map((route) => (
-                  <Link
-                    key={route.href}
-                    href={route.href}
-                    className="flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors"
-                  >
-                    <span>{route.label}</span>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
+      <nav
+        aria-label="Glavni meni"
+        className="mr-auto hidden items-center gap-7 md:flex"
+      >
+        {getMainLinks(role).map(({ name, href }) => (
+          <Link
+            key={href}
+            href={href}
+            // Preusmerenje na prijavu ne sme da ostane u kešu posle prijave.
+            prefetch={false}
+            aria-current={pathname.startsWith(href) ? "page" : undefined}
+            className="py-2 font-semibold decoration-2 underline-offset-[6px] hover:underline aria-[current]:underline"
+          >
+            {name}
+          </Link>
+        ))}
+      </nav>
 
-          {/* Desna strana - User Profile / Auth Action */}
-          <div className="flex items-center gap-4">
-            {isMounted && (
-              <>
-                {isAuthenticated ? (
-                  <div className="flex items-center gap-3 sm:gap-4">
-                    {/* Badge za ime / email */}
-                    <span className="hidden sm:inline-block px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 border border-slate-200 text-slate-700">
-                      {isAdmin ? user?.email : user?.name || user?.email}
-                    </span>
+      <ThemeToggle className="h-11! w-11! border-transparent! bg-transparent! text-current! hover:bg-header-hover!" />
 
-                    {/* Dashboard dugme */}
-                    <Link
-                      href={dashboardHref}
-                      className="flex items-center gap-2 px-3 sm:px-4 py-2 text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:border-slate-300 transition-all shadow-2xs"
-                    >
-                      <LayoutDashboard className="h-4 w-4 text-emerald-600" />
-                      <span className="hidden sm:inline">
-                        {isAdmin ? "Admin Panel" : "Dashboard"}
-                      </span>
-                    </Link>
-
-                    {/* Odjava */}
-                    <button
-                      onClick={handleLogout}
-                      disabled={isLoggingOut}
-                      className="p-2 text-slate-500 hover:text-rose-600 bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-200 rounded-lg transition-all disabled:opacity-50"
-                      title="Odjavi se"
-                    >
-                      <LogOut className="h-4 w-4" />
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-3">
-                    <Link
-                      href="/login"
-                      className="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors"
-                    >
-                      Prijava
-                    </Link>
-                    <Link
-                      href="/register"
-                      className="px-4 py-2 text-sm font-medium bg-emerald-600 text-white rounded-lg hover:bg-emerald-500 shadow-xs transition-all"
-                    >
-                      Registracija
-                    </Link>
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-        </div>
-      </div>
-    </nav>
+      {isSignedIn ? (
+        <>
+          <Link
+            href={isAdmin ? "/admin" : "/dashboard"}
+            prefetch={false}
+            title={user?.email}
+            className="hidden h-11 max-w-56 items-center bg-header-foreground px-4 font-bold text-header sm:flex"
+          >
+            <span className="truncate">
+              {isAdmin ? "Admin panel" : user?.name || "Moj nalog"}
+            </span>
+          </Link>
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={isLoggingOut}
+            aria-label="Odjavi se"
+            title="Odjavi se"
+            className="flex h-11 w-11 cursor-pointer items-center justify-center hover:bg-header-hover disabled:opacity-50"
+          >
+            <LogOut className="h-5 w-5" />
+          </button>
+        </>
+      ) : (
+        <Link
+          href="/login"
+          prefetch={false}
+          className="flex h-11 items-center bg-header-foreground px-4 font-bold text-header"
+        >
+          Prijava
+        </Link>
+      )}
+      <MobileMenu role={role} isSignedIn={isSignedIn} />
+    </header>
   );
 }

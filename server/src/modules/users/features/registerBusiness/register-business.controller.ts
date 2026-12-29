@@ -3,6 +3,7 @@ import { RegisterBusinessHandler } from './register-business.handler';
 import { Public } from 'src/modules/auth/decorators/public.decorator';
 import { CreateUserDto } from '../../dto/create-user.dto';
 import { CreateBusinessProfileDto } from './register-business.dto';
+import { UserRole } from 'src/common/entities/user.entity';
 
 @Controller('users')
 export class RegisterBusinessController {
@@ -17,6 +18,10 @@ export class RegisterBusinessController {
     @Body('user') userData: CreateUserDto,
     @Body('profile') profileData: CreateBusinessProfileDto,
   ) {
-    return this.registerBusinessHandler.execute(userData, profileData);
+    // Role is fixed server-side; never trust a role sent by the client.
+    return this.registerBusinessHandler.execute(
+      { ...userData, role: UserRole.BUSINESS },
+      profileData,
+    );
   }
 }

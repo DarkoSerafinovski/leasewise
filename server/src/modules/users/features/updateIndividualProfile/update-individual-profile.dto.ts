@@ -6,6 +6,7 @@ import {
   IsNotEmpty,
   Min,
   ValidateIf,
+  IsOptional,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -42,4 +43,18 @@ export class UpdateIndividualDto {
   )
   @Min(0)
   external_monthly_debt!: number;
+
+  /** `null` briše podatak. */
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 }, { message: 'Ušteđevina mora biti broj' })
+  @Min(0, { message: 'Ušteđevina ne može biti negativna' })
+  savings?: number | null;
+
+  @ValidateIf((o: { credit_limits?: number }) => o.credit_limits !== undefined)
+  @IsNumber(
+    { maxDecimalPlaces: 2 },
+    { message: 'Limiti kartica i minusa moraju biti broj' },
+  )
+  @Min(0, { message: 'Limiti kartica i minusa ne mogu biti negativni' })
+  credit_limits?: number;
 }

@@ -1,0 +1,108 @@
+/*
+ * Boje javnih stranica (početna, prijava, registracija, kalkulator).
+ * Danju je podloga žuta, a auto plav; noću je obrnuto i auto pali farove.
+ */
+.shell {
+  --ground: #ffd21f;
+  --ink: #14161c;
+  --ink-soft: #4a3f0c;
+  --rule: #14161c;
+  --strong: #1d3fbf;
+  --button: #1d3fbf;
+  --button-hover: #142c8a;
+  --on-button: #ffffff;
+  --band: #1d3fbf;
+  --band-deep: #142c8a;
+  --on-band: #ffffff;
+  --on-band-soft: #d9e1ff;
+  --paper: #ffffff;
+  --on-paper: #14161c;
+  --on-paper-soft: #4b4f5b;
+  --paper-rule: #d3d6df;
+  --field: #ffffff;
+  --field-line: #767b8a;
+  --sun: #ffd21f;
+  --error: #b3121f;
+  --focus: #1d3fbf;
+  --car: #1d3fbf;
+  --car-shade: #142c8a;
+  --car-light: #5f7ff0;
+  --car-shadow: rgb(20 22 28 / 0.22);
+  --beam: 0;
+
+  display: flex;
+  flex-direction: column;
+  /* Bez visine gornje trake (`Navbar`). */
+  min-height: calc(100dvh - 4rem);
+  overflow-x: clip;
+  background: var(--ground);
+  color: var(--ink);
+}
+
+:global(.dark) .shell {
+  --ground: #111a4a;
+  --ink: #fff8dc;
+  --ink-soft: #c9cdec;
+  --rule: #5563b0;
+  --strong: #ffd21f;
+  --button: #ffd21f;
+  --button-hover: #ffe06a;
+  --on-button: #14161c;
+  --band: #0a1030;
+  --band-deep: #1d2a6b;
+  --on-band: #fff8dc;
+  --on-band-soft: #c9cdec;
+  --paper: #18215c;
+  --on-paper: #fff8dc;
+  --on-paper-soft: #c9cdec;
+  --paper-rule: #38458f;
+  --field: #0d1438;
+  --field-line: #7d89c9;
+  --error: #ffa3a8;
+  --focus: #ffd21f;
+  --car: #ffd21f;
+  --car-shade: #d99e00;
+  --car-light: #ffec9c;
+  --car-shadow: rgb(0 0 0 / 0.4);
+  --beam: 0.55;
+}
+
+/* Kalkulator ima mnogo polja, pa mu je podloga mirnija. */
+.shell[data-tone="paper"] {
+  --ground: #ffffff;
+  --ink-soft: #4b4f5b;
+  --rule: #d3d6df;
+}
+
+:global(.dark) .shell[data-tone="paper"] {
+  --ground: #111a4a;
+  --ink-soft: #c9cdec;
+  --rule: #38458f;
+}
+
+.shell :is(a, button, input, select, summary):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem 2.5rem;
+  margin-top: auto;
+  padding: 1.75rem 1.25rem;
+  background: #0b0d14;
+  color: #ffffff;
+  line-height: 1.5;
+}
+
+.footer p {
+  max-width: 62ch;
+}
+
+@media (min-width: 48rem) {
+  .footer {
+    padding-inline: max(3rem, calc((100% - 84rem) / 2 + 3rem));
+  }
+}

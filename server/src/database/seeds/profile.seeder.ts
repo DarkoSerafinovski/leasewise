@@ -3,6 +3,7 @@ import { DataSource } from 'typeorm';
 import { User, UserRole } from '../../common/entities/user.entity';
 import { IndividualProfile } from 'src/common/entities/individual-profile.entity';
 import { BusinessProfile } from 'src/common/entities/business-profile.entity';
+import { getPibCheckDigit } from 'src/common/identifiers/pib';
 import { faker } from '@faker-js/faker';
 
 export default class ProfileSeeder implements Seeder {
@@ -20,17 +21,20 @@ export default class ProfileSeeder implements Seeder {
           user_id: user.id,
           first_name: faker.person.firstName(),
           last_name: faker.person.lastName(),
-          jmbg: faker.string.numeric(13),
           employment_status: 'employed',
-          monthly_net_income: faker.number.int({ min: 50000, max: 200000 }),
+          // U evrima, kao cene imovine i rate (DTI ih poredi bez preračunavanja).
+          monthly_net_income: faker.number.int({ min: 800, max: 2500 }),
           external_monthly_debt: 0,
         });
         await individualRepo.save(profile);
       } else if (user.role === UserRole.BUSINESS) {
+        const firstEight = String(
+          faker.number.int({ min: 10_000_001, max: 99_999_999 }),
+        );
         const profile = businessRepo.create({
           user_id: user.id,
           company_name: faker.company.name(),
-          pib: faker.string.numeric(9),
+          pib: firstEight + String(getPibCheckDigit(firstEight)),
           registration_number: faker.string.numeric(8),
           annual_revenue: faker.number.int({ min: 1000000, max: 10000000 }),
           ebitda: faker.number.int({ min: 100000, max: 500000 }),

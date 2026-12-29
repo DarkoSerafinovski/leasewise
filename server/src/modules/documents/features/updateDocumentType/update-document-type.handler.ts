@@ -48,6 +48,14 @@ export class UpdateDocumentTypeHandler {
       type.is_mandatory = dto.is_mandatory;
     }
 
+    if (dto.proves_income !== undefined) {
+      type.proves_income = dto.proves_income;
+    }
+
+    if (dto.audience !== undefined) {
+      type.audience = dto.audience;
+    }
+
     await this.docTypeRepo.save(type);
 
     return { success: true, message: 'Tip dokumenta je uspešno ažuriran.' };

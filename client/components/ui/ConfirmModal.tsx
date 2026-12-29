@@ -1,11 +1,12 @@
-// components/ui/ConfirmModal.tsx
-
 import { Button } from "./Button";
+import { Modal } from "./Modal";
 
 interface ConfirmModalProps {
   isOpen: boolean;
   title?: string;
   message?: string;
+  /** Prikazuje se u prozoru, jer je ostatak strane tada prekriven. */
+  error?: string | null;
   onConfirm: () => void;
   onClose: () => void;
   isLoading?: boolean;
@@ -13,8 +14,9 @@ interface ConfirmModalProps {
 
 export function ConfirmModal({
   isOpen,
-  title = "Potvrda brisanja",
+  title = "Brisanje",
   message = "Da li ste sigurni da želite da obrišete ovu stavku? Ova akcija se ne može opozvati.",
+  error,
   onConfirm,
   onClose,
   isLoading = false,
@@ -22,32 +24,31 @@ export function ConfirmModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div className="bg-[#0a0f1d] border border-gray-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
-        <h3 className="text-lg font-bold text-white">{title}</h3>
-        <p className="text-sm text-gray-400">{message}</p>
-
-        <div className="flex justify-end gap-3 pt-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onClose}
-            disabled={isLoading}
-          >
-            Otkaži
-          </Button>
-          <Button
-            type="button"
-            variant="danger"
-            size="sm"
-            onClick={onConfirm}
-            isLoading={isLoading}
-          >
-            Obriši
-          </Button>
-        </div>
+    <Modal title={title} onClose={onClose}>
+      <p className="text-lg">{message}</p>
+      {error && (
+        <p role="alert" className="mt-4 font-semibold text-danger">
+          {error}
+        </p>
+      )}
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Button
+          type="button"
+          variant="danger"
+          onClick={onConfirm}
+          isLoading={isLoading}
+        >
+          Obrišite
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onClose}
+          disabled={isLoading}
+        >
+          Odustanite
+        </Button>
       </div>
-    </div>
+    </Modal>
   );
 }

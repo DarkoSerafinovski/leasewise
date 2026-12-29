@@ -1,3 +1,4 @@
+import { calculateAssetTotalPrice } from 'src/common/finance/asset-price';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Asset } from 'src/common/entities/asset.entity';
@@ -32,17 +33,7 @@ export class GetAssetDetailsHandler {
 
     return {
       ...asset,
-      total_price: this.calculateTotalPrice(asset),
+      total_price: calculateAssetTotalPrice(asset),
     };
-  }
-
-  private calculateTotalPrice(asset: Asset): number {
-    const basePrice = Number(asset.base_price);
-    const featuresImpact =
-      asset.assetFeatures?.reduce((sum, af) => {
-        return sum + Number(af.price_impact);
-      }, 0) || 0;
-
-    return basePrice + featuresImpact;
   }
 }

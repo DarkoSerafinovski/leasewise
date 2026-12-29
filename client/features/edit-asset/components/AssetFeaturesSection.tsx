@@ -5,9 +5,8 @@ import {
   Feature,
   FeatureCategory,
 } from "../../assets-catalog/types/assets";
-import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { AssetFeatureRow } from "./AssetFeatureRow";
+import { AssetFeatureRow } from "@/features/asset-form/components/AssetFeatureRow";
 
 interface AssetFeaturesSectionProps {
   selectedAsset: AssetDetails;
@@ -88,14 +87,12 @@ export const AssetFeaturesSection: React.FC<AssetFeaturesSectionProps> = ({
   };
 
   return (
-    <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-6 lg:p-8 backdrop-blur-sm space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-2">
+    <div className="space-y-6 border-t-2 border-foreground pt-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            Karakteristike i dodaci
-          </h2>
-          <p className="text-sm text-slate-400 mt-1">
-            Upravljajte dodacima asset-a i njihovim uticajem na cenu.
+          <h2 className="text-2xl font-extrabold tracking-tight">Oprema</h2>
+          <p className="mt-1 text-subtle">
+            Upravljajte opremom vozila i njihovim uticajem na cenu.
           </p>
         </div>
         <Button
@@ -103,26 +100,26 @@ export const AssetFeaturesSection: React.FC<AssetFeaturesSectionProps> = ({
           variant="outline"
           onClick={handleAddFeature}
           disabled={assetFeatures.length >= allAssetFeatures.length}
-          className="bg-emerald-600/25 hover:bg-emerald-600/35 text-emerald-400 border-emerald-500/30 whitespace-nowrap"
         >
-          <Plus className="h-4 w-4" />
-          Dodaj karakteristiku
+          Dodajte opremu
         </Button>
       </div>
 
       <div className="space-y-4">
         {assetFeatures.length === 0 ? (
-          <div className="text-center py-8 border border-dashed border-slate-800 rounded-xl text-slate-500 text-sm">
-            Nema dodatih karakteristika. Kliknite na dugme iznad da dodate prvu.
+          <div className="border-2 border-border p-6">
+            Vozilo nema dodatu opremu.
           </div>
         ) : (
           assetFeatures.map((item: AssetFeature, index: number) => (
             <AssetFeatureRow
               key={index}
-              item={item}
+              tone="dark"
               index={index}
-              assetFeatures={assetFeatures}
-              allAssetFeatures={allAssetFeatures}
+              featureId={item.feature_id}
+              priceImpact={item.price_impact}
+              selectedFeatureIds={assetFeatures.map((f) => f.feature_id)}
+              features={allAssetFeatures}
               currencySymbol={currencySymbol}
               onFeatureChange={handleFeatureChange}
               onPriceChange={handlePriceChange}

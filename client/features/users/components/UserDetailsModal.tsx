@@ -1,195 +1,235 @@
-import React, { useState, useEffect } from "react";
-import { X, User, FileText, PieChart, Loader2 } from "lucide-react";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
-import { UserGeneralTab } from "./UserGeneralTab";
-import { useUsers } from "../hooks/useUsers";
-import { UserDetail } from "../types/Users";
-import { usePendingDocuments } from "../../admin/hooks/usePendingDocuments";
-import { UserDocumentsModal } from "./UserDocumentModal";
-import { UserInvestmentTab } from "./UserInvestmentTab";
+import { Modal } from "@/components/ui/Modal";
+import { LoadingBlock } from "@/features/admin/components/admin-ui";
+import { roleLabel } from "@/features/admin/role-label";
+import { DocumentFileButton } from "@/features/documents/components/DocumentFileButton";
+import { DocumentReview } from "@/features/documents/components/DocumentReview";
+import {
+  contractLabel,
+  EMPLOYMENT_LABELS,
+  vatLabel,
+} from "@/features/profile/labels";
+import type { EmploymentStatus } from "@/features/profile/types/profile";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { formatDate, formatMoney, formatNumber } from "@/lib/format";
+import { useToggleUserStatus, useUserDetail } from "../hooks/useUsers";
+import type { UserDetail, UserDocument } from "../types/Users";
+import { userName } from "../user-name";
 
-type ActiveTab = "general" | "documents" | "investment";
+const DOCUMENT_STATUS: Record<string, [label: string, className: string]> = {
+  verified: ["Provereno", "text-success"],
+  pending: ["Čeka proveru", ""],
+  rejected: ["Odbijeno", "text-danger"],
+};
+
+type Row = [label: string, value: ReactNode];
+
+const formatOptional = (value: string | null) =>
+  value === null ? "Nije uneto" : formatMoney(value);
+
+function profileRows(user: UserDetail): Row[] {
+  const { individualProfile: person, businessProfile: company } = user;
+  if (company) {
+    return [
+      ["PIB", company.pib],
+      ["Matični broj", company.registration_number],
+      ["Osnovana", company.founded_date && formatDate(company.founded_date)],
+      ["Godišnji prihod", formatMoney(company.annual_revenue)],
+      ["EBITDA", formatMoney(company.ebitda)],
+      ["Neto dobit", formatOptional(company.net_profit)],
+      ["Postojeće mesečne rate", formatMoney(company.external_monthly_debt)],
+      ["Limit kartica i minusa", formatMoney(company.credit_limits)],
+      ["Novac na računima", formatOptional(company.savings)],
+      ["U sistemu PDV-a", vatLabel(company.is_tax_payer)],
+    ];
+  }
+  if (!person) return [];
+
+  const rows: Row[] = [
+    [
+      "Status",
+      EMPLOYMENT_LABELS[person.employment_status as EmploymentStatus] ??
+        person.employment_status,
+    ],
+  ];
+  if (person.employment_status !== "unemployed") {
+    rows.push(["Ugovor", contractLabel(person.is_permanently_employed)]);
+    if (person.employment_start_date) {
+      rows.push(["Radi od", formatDate(person.employment_start_date)]);
+    }
+  }
+  rows.push(
+    ["Mesečni prihod", formatMoney(person.monthly_net_income)],
+    ["Postojeće mesečne rate", formatMoney(person.external_monthly_debt)],
+    ["Limit kartica i minusa", formatMoney(person.credit_limits)],
+    ["Ušteđevina", formatOptional(person.savings)],
+  );
+  return rows;
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section>
+      <h3 className="text-xl font-extrabold tracking-tight">{title}</h3>
+      <div className="mt-2 border-t-2 border-foreground">{children}</div>
+    </section>
+  );
+}
+
+function DocumentItem({
+  document,
+  declaredIncome,
+  role,
+}: {
+  document: UserDocument;
+  declaredIncome: number;
+  role: string;
+}) {
+  const [label, className] = DOCUMENT_STATUS[document.status] ?? [
+    document.status,
+    "",
+  ];
+  return (
+    <li className="border-b border-border py-3">
+      <strong>{document.type?.name ?? "Dokument"}</strong>
+      <p className="text-subtle">
+        <span className={`font-semibold ${className}`}>{label}</span>, poslato{" "}
+        {formatDate(document.uploaded_at)}
+      </p>
+      {document.status === "rejected" && document.rejection_reason && (
+        <p>Razlog: {document.rejection_reason}</p>
+      )}
+      {document.original_name && (
+        <DocumentFileButton
+          documentId={document.id}
+          label={document.original_name}
+          className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-left font-bold underline decoration-2 underline-offset-4 [overflow-wrap:anywhere] hover:decoration-4 disabled:opacity-60"
+        />
+      )}
+      {document.status === "pending" && (
+        <div className="mt-3">
+          <DocumentReview
+            documentId={document.id}
+            provesIncome={document.type?.proves_income ?? false}
+            declaredIncome={declaredIncome || null}
+            role={role}
+          />
+        </div>
+      )}
+    </li>
+  );
+}
+
+function UserDetails({ user }: { user: UserDetail }) {
+  const toggle = useToggleUserStatus();
+  const { documents, investmentProfile: risk } = user;
+  const declaredIncome = Number(
+    user.individualProfile?.monthly_net_income ??
+      user.businessProfile?.ebitda ??
+      0,
+  );
+  const rows: Row[] = [
+    ["Email", user.email],
+    ["Vrsta naloga", roleLabel(user.role)],
+    ["Registracija", formatDate(user.created_at)],
+    ...profileRows(user),
+  ];
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <p className="text-lg">
+            Nalog je{" "}
+            <strong className={user.isActive ? "text-success" : "text-danger"}>
+              {user.isActive ? "uključen" : "isključen"}
+            </strong>
+            {!user.isActive && ", pa korisnik ne može da se prijavi"}.
+          </p>
+          <Button
+            variant="outline"
+            onClick={() => toggle.mutate(user.id)}
+            isLoading={toggle.isPending}
+          >
+            {user.isActive ? "Isključite nalog" : "Uključite nalog"}
+          </Button>
+        </div>
+        {toggle.error && (
+          <p role="alert" className="mt-3 font-semibold text-danger">
+            {getApiErrorMessage(toggle.error, "Stanje naloga nije promenjeno.")}
+          </p>
+        )}
+      </div>
+
+      <Section title="Podaci">
+        <dl>
+          {rows.map(([label, value]) => (
+            <div
+              key={label}
+              className="flex flex-wrap justify-between gap-x-6 border-b border-border py-2.5"
+            >
+              <dt className="text-subtle">{label}</dt>
+              <dd className="font-bold [overflow-wrap:anywhere]">
+                {value || "-"}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </Section>
+
+      <Section title="Dokumenti">
+        {documents.length === 0 ? (
+          <p className="py-3">Korisnik još nije poslao nijedan dokument.</p>
+        ) : (
+          <ul>
+            {documents.map((document) => (
+              <DocumentItem
+                key={document.id}
+                document={document}
+                declaredIncome={declaredIncome}
+                role={user.role}
+              />
+            ))}
+          </ul>
+        )}
+      </Section>
+
+      <Section title="Odnos prema riziku">
+        {risk ? (
+          <p className="py-3">
+            <strong>{risk.risk_tolerance?.name}</strong>
+            {risk.risk_tolerance &&
+              ` (rizik najviše ${formatNumber(risk.risk_tolerance.max_risk_score)})`}
+            , iskustvo:{" "}
+            <strong>{risk.experience_level?.name?.toLowerCase()}</strong>.
+            {risk.last_test_date &&
+              ` Upitnik popunjen ${formatDate(risk.last_test_date)}`}
+          </p>
+        ) : (
+          <p className="py-3">Korisnik nije popunio upitnik o riziku.</p>
+        )}
+      </Section>
+    </div>
+  );
+}
 
 interface UserDetailsModalProps {
-  userId: string | null;
-  isOpen: boolean;
+  userId: string;
   onClose: () => void;
 }
 
-export function UserDetailsModal({
-  userId,
-  isOpen,
-  onClose,
-}: UserDetailsModalProps) {
-  const [activeTab, setActiveTab] = useState<ActiveTab>("general");
-  const [userData, setUserData] = useState<UserDetail | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-
-  const { getUserById, toggleUserStatus } = useUsers();
-
-  const { verifyDocument } = usePendingDocuments();
-
-  useEffect(() => {
-    if (!isOpen || !userId) return;
-
-    const fetchUserDetails = async () => {
-      setIsLoading(true);
-      try {
-        const data = await getUserById(userId);
-        setUserData(data);
-      } catch (error) {
-        console.error("Greška pri učitavanju korisnika:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchUserDetails();
-  }, [isOpen, userId]);
-
-  const handleToggleStatus = async (userId: string) => {
-    try {
-      await toggleUserStatus(userId);
-
-      setUserData((prev) => {
-        if (!prev) return null;
-        return {
-          ...prev,
-          isActive: !prev.isActive,
-        };
-      });
-    } catch (error) {
-      console.error("Greška prilikom promene statusa korisnika:", error);
-    }
-  };
-
-  const handleVerifyStatus = async (
-    documentId: string,
-    status: "verified" | "rejected",
-    reason?: string,
-  ): Promise<boolean> => {
-    try {
-      const success = await verifyDocument(documentId, status, reason);
-
-      if (success) {
-        setUserData((prev) => {
-          if (!prev) return null;
-          return {
-            ...prev,
-            documents: prev.documents.map((doc) =>
-              doc.id === documentId
-                ? { ...doc, status, rejection_reason: reason || null }
-                : doc,
-            ),
-          };
-        });
-        return true;
-      }
-      return false;
-    } catch (error) {
-      console.error("Greška prilikom verifikacije dokumenta:", error);
-      return false;
-    }
-  };
-
-  if (!isOpen || !userId) return null;
-
+export function UserDetailsModal({ userId, onClose }: UserDetailsModalProps) {
+  const { data: user, error, isPending } = useUserDetail(userId);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-      <div className="w-full max-w-4xl bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] text-slate-900">
-        {/* Modal Header */}
-        <div className="flex items-center justify-between p-4 border-b border-slate-200 bg-slate-50">
-          <div>
-            <h2 className="text-base font-bold text-slate-900">
-              Detalji korisnika{" "}
-              {userData?.individualProfile
-                ? `(${userData.individualProfile.first_name} ${userData.individualProfile.last_name})`
-                : userData?.businessProfile
-                  ? `(${userData.businessProfile.company_name})`
-                  : ""}
-            </h2>
-          </div>
-          <Button
-            variant="outline"
-            onClick={() => {
-              setUserData(null);
-              onClose();
-            }}
-            className="text-slate-500 hover:text-slate-900 p-2 rounded-xl hover:bg-slate-200/60"
-          >
-            <X className="w-4 h-4" />
-          </Button>
-        </div>
-
-        <div className="flex items-center gap-2 px-3 pt-2 border-b border-slate-200 bg-slate-50/60">
-          <button
-            onClick={() => setActiveTab("general")}
-            className={`flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors ${
-              activeTab === "general"
-                ? "border-cyan-600 text-cyan-700 bg-cyan-50/70"
-                : "border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-            } rounded-t-xl`}
-          >
-            <User className="w-3.5 h-3.5" />
-            Profil i podaci
-          </button>
-
-          <button
-            onClick={() => setActiveTab("documents")}
-            className={`flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors ${
-              activeTab === "documents"
-                ? "border-cyan-600 text-cyan-700 bg-cyan-50/70"
-                : "border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-            } rounded-t-xl`}
-          >
-            <FileText className="w-3.5 h-3.5" />
-            Dokumenti ({userData?.documents?.length || 0})
-          </button>
-
-          <button
-            onClick={() => setActiveTab("investment")}
-            className={`flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors ${
-              activeTab === "investment"
-                ? "border-cyan-600 text-cyan-700 bg-cyan-50/70"
-                : "border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-            } rounded-t-xl`}
-          >
-            <PieChart className="w-3.5 h-3.5" />
-            Investicioni profil
-          </button>
-        </div>
-
-        <div className="p-6 overflow-y-auto flex-1 custom-scrollbar bg-white">
-          {isLoading ? (
-            <div className="flex flex-col items-center justify-center py-16 gap-3 text-slate-500">
-              <Loader2 className="w-8 h-8 animate-spin text-cyan-600" />
-              <p className="text-xs font-medium">
-                Učitavanje podataka o korisniku...
-              </p>
-            </div>
-          ) : (
-            <>
-              {activeTab === "general" && (
-                <UserGeneralTab
-                  user={userData}
-                  toggleUserStatus={handleToggleStatus}
-                />
-              )}
-
-              {activeTab === "documents" && (
-                <UserDocumentsModal
-                  documents={userData?.documents || []}
-                  onVerify={handleVerifyStatus}
-                />
-              )}
-
-              {activeTab === "investment" && (
-                <UserInvestmentTab user={userData} />
-              )}
-            </>
-          )}
-        </div>
-      </div>
-    </div>
+    <Modal title={user ? userName(user) : "Korisnik"} onClose={onClose}>
+      {isPending && <LoadingBlock />}
+      {error && (
+        <p role="alert" className="font-semibold text-danger">
+          {getApiErrorMessage(error, "Podatke nije moguće učitati.")}
+        </p>
+      )}
+      {user && <UserDetails user={user} />}
+    </Modal>
   );
 }

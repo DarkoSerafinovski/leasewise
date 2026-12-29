@@ -1,136 +1,69 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { useMaintenanceTypes } from "../hooks/useMaintenances";
-import { CreateMaintenanceTypeForm } from "../components/CreateMaintenanceTypeForm";
-import { MaintenanceTypeList } from "../components/MaintenanceTypeList";
+import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
+import { ResourceView } from "@/features/admin/components/ResourceView";
+import {
+  loadList,
+  useAdminResource,
+} from "@/features/admin/hooks/useAdminResource";
+import type { MaintenanceType } from "@/features/edit-asset/types/features";
+import { queryKeys } from "@/lib/query-keys";
+
+type MaintenanceTypeDto = Pick<
+  MaintenanceType,
+  "name" | "target_type" | "description"
+>;
 
 export default function MaintenanceTypesAdminView() {
-  const {
-    types,
-    setTypes,
-    error: hookError,
-    fetchTypes,
-    addType,
-    updateType,
-    removeType,
-  } = useMaintenanceTypes();
-
-  const [loadingList, setLoadingList] = useState(true);
-  const [actionLoading, setActionLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    const loadData = async () => {
-      setLoadingList(true);
-      setErrorMessage(null);
-      try {
-        const data = await fetchTypes();
-        if (data) {
-          setTypes(data);
-        }
-      } catch (err: unknown) {
-        const errorObj = err as { message?: string };
-        setErrorMessage(
-          errorObj.message || "Greška prilikom učitavanja tipova održavanja.",
-        );
-      } finally {
-        setLoadingList(false);
-      }
-    };
-
-    loadData();
-  }, []);
-
-  const handleAddType = async (dto: {
-    name: string;
-    target_type: string;
-    description?: string;
-  }) => {
-    try {
-      setActionLoading(true);
-      setErrorMessage(null);
-      await addType(dto);
-    } catch (err: unknown) {
-      const errorObj = err as { message?: string };
-      setErrorMessage(
-        errorObj.message || "Neuspešno kreiranje tipa održavanja.",
-      );
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const handleUpdateType = async (
-    id: string | number,
-    dto: { name?: string; target_type?: string; description?: string },
-  ) => {
-    try {
-      setActionLoading(true);
-      setErrorMessage(null);
-      await updateType(id, dto);
-    } catch (err: unknown) {
-      const errorObj = err as { message?: string };
-      setErrorMessage(errorObj.message || "Neuspešna izmena tipa održavanja.");
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const handleDeleteType = async (id: string | number) => {
-    try {
-      setActionLoading(true);
-      setErrorMessage(null);
-      await removeType(id);
-    } catch (err: unknown) {
-      const errorObj = err as { message?: string };
-      setErrorMessage(
-        errorObj.message || "Neuspešno brisanje tipa održavanja.",
-      );
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const displayError = errorMessage || hookError;
+  const resource = useAdminResource<MaintenanceType, MaintenanceTypeDto>({
+    name: "maintenance-types",
+    load: loadList("/maintenances/types?targetType=vehicle"),
+    createUrl: "/maintenances/types",
+    updateMethod: "put",
+    alsoInvalidate: [queryKeys.assets.all],
+  });
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <div className="max-w-5xl mx-auto p-6 space-y-8">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            Upravljanje šifarnikom održavanja
-          </h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Definišite i administrirajte vrste troškova i servisiranja za vozila
-            i objekte.
-          </p>
-        </div>
-
-        {displayError && (
-          <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-sm font-medium shadow-2xs">
-            {displayError}
-          </div>
-        )}
-
-        <CreateMaintenanceTypeForm
-          onAddType={handleAddType}
-          loading={actionLoading}
-        />
-
-        {loadingList ? (
-          <div className="bg-white rounded-xl border border-slate-200 text-center py-12 text-slate-600 text-sm font-medium shadow-2xs">
-            Učitavanje šifarnika održavanja...
-          </div>
-        ) : (
-          <MaintenanceTypeList
-            types={types}
-            onUpdateType={handleUpdateType}
-            onDeleteType={handleDeleteType}
-            loading={actionLoading}
+    <ResourceView
+      title="Vrste održavanja"
+      lead="Servisi i troškovi koji se dodaju vozilu i ulaze u ukupnu cenu držanja."
+      addLabel="Nova vrsta održavanja"
+      editTitle="Izmena održavanja"
+      emptyText="Još nema vrsta održavanja."
+      resource={resource}
+      getName={(item) => item.name}
+      renderDetails={(item) => item.description}
+      renderFields={(item) => (
+        <>
+          <Input
+            label="Naziv"
+            name="name"
+            defaultValue={item?.name}
+            required
+            placeholder="Mali servis"
           />
-        )}
-      </div>
-    </div>
+          <Select
+            label="Važi za"
+            name="target_type"
+            defaultValue={item?.target_type ?? "vehicle"}
+            options={[
+              { value: "vehicle", label: "Vozila" },
+              { value: "general", label: "Sve" },
+            ]}
+          />
+          <Input
+            label="Opis (nije obavezno)"
+            name="description"
+            defaultValue={item?.description ?? ""}
+          />
+        </>
+      )}
+      toDto={(form) => ({
+        name: String(form.get("name")).trim(),
+        target_type: String(form.get("target_type")),
+        description: String(form.get("description")).trim(),
+      })}
+    />
   );
 }

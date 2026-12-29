@@ -6,7 +6,7 @@ import {
   Maximize2,
   Car,
   Calendar,
-  DollarSign,
+  Euro,
   ChevronDown,
 } from "lucide-react";
 import { AssetType, FuelType, GetAssetsFilterParams } from "../types/assets";
@@ -28,7 +28,7 @@ export const AssetFilterAdvanced: React.FC<AssetFilterAdvancedProps> = ({
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   return (
-    <div className="pt-4 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 animate-fadeIn text-slate-900">
+    <div className="pt-4 border-t border-border grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 animate-fadeIn text-foreground">
       {assetCategory === "property" && (
         <>
           <Input
@@ -74,7 +74,7 @@ export const AssetFilterAdvanced: React.FC<AssetFilterAdvancedProps> = ({
           />
           <Input
             label="Min. mesečna renta"
-            icon={DollarSign}
+            icon={Euro}
             type="number"
             placeholder="0"
             min={0}
@@ -90,7 +90,7 @@ export const AssetFilterAdvanced: React.FC<AssetFilterAdvancedProps> = ({
 
           <Input
             label="Maks. mesečna renta"
-            icon={DollarSign}
+            icon={Euro}
             type="number"
             placeholder="0"
             min={0}
@@ -106,7 +106,7 @@ export const AssetFilterAdvanced: React.FC<AssetFilterAdvancedProps> = ({
 
           <Input
             label="Min. mesečni porez"
-            icon={DollarSign}
+            icon={Euro}
             type="number"
             placeholder="0"
             min={0}
@@ -122,7 +122,7 @@ export const AssetFilterAdvanced: React.FC<AssetFilterAdvancedProps> = ({
 
           <Input
             label="Maks. mesečni porez"
-            icon={DollarSign}
+            icon={Euro}
             type="number"
             placeholder="0"
             min={0}
@@ -197,7 +197,7 @@ export const AssetFilterAdvanced: React.FC<AssetFilterAdvancedProps> = ({
             className="py-2! text-xs!"
           />
           <div className="space-y-1.5 text-left w-full relative">
-            <label className="text-[11px] uppercase font-bold text-slate-500 tracking-wider block">
+            <label className="text-xs font-bold text-muted-foreground block">
               Tip goriva
             </label>
 
@@ -205,22 +205,22 @@ export const AssetFilterAdvanced: React.FC<AssetFilterAdvancedProps> = ({
               <button
                 type="button"
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                className="w-full text-xs bg-white border border-slate-300 rounded-xl pl-3.5 pr-10 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:border-cyan-600 focus:ring-cyan-600/20 transition-all font-medium cursor-pointer flex items-center justify-between text-left shadow-2xs"
+                className="w-full text-xs bg-card border border-input rounded-xl pl-3.5 pr-10 py-2 text-foreground focus:outline-none focus:ring-2 focus:border-info-solid focus:ring-info-border transition-all font-medium cursor-pointer flex items-center justify-between text-left"
               >
                 <span
-                  className={`truncate ${!filters.fuelTypes || filters.fuelTypes.length === 0 ? "text-slate-400" : "text-slate-900"}`}
+                  className={`truncate ${!filters.fuelTypes || filters.fuelTypes.length === 0 ? "text-muted-foreground" : "text-foreground"}`}
                 >
                   {!filters.fuelTypes || filters.fuelTypes.length === 0
                     ? "Svi tipovi goriva"
                     : `Izabrano (${filters.fuelTypes.length})`}
                 </span>
                 <ChevronDown
-                  className={`absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none transition-transform duration-200 ${isDropdownOpen ? "rotate-180" : ""}`}
+                  className={`absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-faint pointer-events-none transition-transform duration-200 ${isDropdownOpen ? "rotate-180" : ""}`}
                 />
               </button>
 
               {isDropdownOpen && (
-                <div className="absolute z-50 w-full mt-1.5 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 max-h-60 overflow-y-auto">
+                <div className="absolute z-50 w-full mt-1.5 bg-card border border-border rounded-xl shadow-lg py-1.5 max-h-60 overflow-y-auto">
                   {[
                     { value: FuelType.PETROL, label: "Benzin" },
                     { value: FuelType.DIESEL, label: "Dizel" },
@@ -233,7 +233,7 @@ export const AssetFilterAdvanced: React.FC<AssetFilterAdvancedProps> = ({
                     return (
                       <label
                         key={fuel.value}
-                        className="flex items-center gap-3 px-3.5 py-2 hover:bg-slate-50 cursor-pointer text-xs font-medium text-slate-700 hover:text-slate-900 transition-colors select-none"
+                        className="flex items-center gap-3 px-3.5 py-2 hover:bg-muted cursor-pointer text-xs font-medium text-body hover:text-foreground transition-colors select-none"
                       >
                         <input
                           type="checkbox"
@@ -255,7 +255,7 @@ export const AssetFilterAdvanced: React.FC<AssetFilterAdvancedProps> = ({
                               updated.length > 0 ? updated : undefined,
                             );
                           }}
-                          className="h-4 w-4 rounded border-slate-300 bg-white text-cyan-600 focus:ring-cyan-600 focus:ring-offset-0 cursor-pointer"
+                          className="h-4 w-4 border-input bg-card text-info focus:ring-info-solid focus:ring-offset-0 cursor-pointer"
                         />
                         <span>{fuel.label}</span>
                       </label>

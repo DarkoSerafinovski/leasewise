@@ -2,6 +2,7 @@ import { Injectable, Inject, forwardRef } from '@nestjs/common';
 import { GetAssetDetailsHandler } from '../../../assets/features/get-asset-details/get-asset-details.handler';
 import { GetAssetFinancialProfileHandler } from '../../../../modules/maintenances/features/getAssetFinancialProfile/get-asset-financial-profile.handler';
 import { BusinessValidationException } from 'src/common/exceptions/business-validation.exception';
+import { projectAssetValue } from 'src/common/finance/tco';
 
 export interface ValuationResult {
   assetName: string;
@@ -32,7 +33,18 @@ export class CalculateValuationHandler {
     const asset = await this.getAssetDetailsHandler.execute(assetId);
 
     if (!asset.marketCategory) {
-      throw new Error('Asset nema dodeljenu tržišnu kategoriju.');
+      throw new BusinessValidationException(
+        'Imovina nema dodeljenu tržišnu kategoriju, pa procena vrednosti nije moguća.',
+      );
+    }
+
+    // Procenat promene se računa u odnosu na cenu: bez pozitivne cene bi bio
+    // NaN/Infinity (u JSON-u `null`), pa se zahtev odbija jasnom porukom.
+    const baseValue = Number(asset.total_price);
+    if (!Number.isFinite(baseValue) || baseValue <= 0) {
+      throw new BusinessValidationException(
+        'Imovina nema validnu cenu (mora biti veća od nule), pa procena vrednosti nije moguća.',
+      );
     }
 
     const financialProfile =
@@ -48,34 +60,26 @@ export class CalculateValuationHandler {
       throw new BusinessValidationException('Godina je u prošlosti.');
     }
 
-    let projectedValue = Number(asset.total_price);
-    const { year_1_pct, annual_avg_pct, is_appreciation } =
-      asset.marketCategory;
+    const { is_appreciation } = asset.marketCategory;
+    // Ista kriva kao rezidualna vrednost u simulacijama (common/finance/tco.ts).
+    const projectedValue = projectAssetValue(
+      baseValue,
+      asset.marketCategory,
+      yearsDiff * 12,
+      hasMaintenance,
+    );
 
-    for (let i = 1; i <= yearsDiff; i++) {
-      let currentRate = i === 1 ? Number(year_1_pct) : Number(annual_avg_pct);
-
-      if (!is_appreciation && hasMaintenance) {
-        currentRate = currentRate * 0.8;
-      }
-
-      projectedValue = is_appreciation
-        ? projectedValue * (1 + currentRate)
-        : projectedValue * (1 - currentRate);
-    }
-
-    const totalChange = projectedValue - Number(asset.total_price);
+    const totalChange = projectedValue - baseValue;
 
     return {
       assetName: asset.name,
       calculationDate: new Date().toISOString(),
       targetYear,
-      baseValue: Number(asset.total_price),
+      baseValue,
       projectedValue: Math.round(projectedValue * 100) / 100,
       diff: {
         amount: Math.round(totalChange * 100) / 100,
-        percentage:
-          Math.round((totalChange / Number(asset.total_price)) * 10000) / 100,
+        percentage: Math.round((totalChange / baseValue) * 10000) / 100,
         isAppreciation: is_appreciation,
       },
       factors: {

@@ -6,7 +6,7 @@ import {
   CreateCorrelationDto,
   MarketCorrelationResponse,
 } from "../types/Correlations";
-import { MarketInstrumentResponse } from "../../../app/(leasewise)/admin/investments/_investments_features/types/Investments";
+import { MarketInstrumentResponse } from "@/features/market-instruments/types/Investments";
 
 interface MarketCorrelationModalProps {
   isOpen: boolean;
@@ -16,6 +16,7 @@ interface MarketCorrelationModalProps {
   formData: CreateCorrelationDto;
   setFormData: React.Dispatch<React.SetStateAction<CreateCorrelationDto>>;
   instruments: MarketInstrumentResponse[];
+  error: string | null;
 }
 
 export function MarketCorrelationModal({
@@ -26,6 +27,7 @@ export function MarketCorrelationModal({
   formData,
   setFormData,
   instruments,
+  error,
 }: MarketCorrelationModalProps) {
   if (!isOpen) return null;
 
@@ -45,12 +47,10 @@ export function MarketCorrelationModal({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
-        <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">
-          {editingCorrelation
-            ? "Izmeni Koeficijent Korelacije"
-            : "Nova Korelacija"}
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4">
+      <div className="w-full max-w-md rounded-2xl bg-card p-6 shadow-xl">
+        <h2 className="text-xl font-bold text-foreground mb-4">
+          {editingCorrelation ? "Izmena koeficijenta" : "Nova korelacija"}
         </h2>
 
         <form onSubmit={onSubmit} className="space-y-4">
@@ -107,12 +107,16 @@ export function MarketCorrelationModal({
             placeholder="npr. 0.85"
           />
 
+          {error && (
+            <p className="text-sm font-semibold text-danger">{error}</p>
+          )}
+
           <div className="flex justify-end gap-3 pt-4">
             <Button type="button" variant="outline" onClick={onClose}>
               Otkaži
             </Button>
             <Button type="submit">
-              {editingCorrelation ? "Sačuvaj Izmene" : "Kreiraj"}
+              {editingCorrelation ? "Sačuvaj izmene" : "Kreiraj"}
             </Button>
           </div>
         </form>

@@ -9,7 +9,6 @@ export class FindAllIndexRatesController {
 
   @Get()
   async findAll() {
-    console.log('OVDE');
     return this.findAllIndexRatesHandler.execute();
   }
 }

@@ -8,6 +8,17 @@ export enum FuelType {
   HYBRID = 'hybrid',
 }
 
+export enum BodyType {
+  HATCHBACK = 'hatchback',
+  SEDAN = 'sedan',
+  WAGON = 'wagon',
+  SUV = 'suv',
+  COUPE = 'coupe',
+  MINIVAN = 'minivan',
+  PICKUP = 'pickup',
+  VAN = 'van',
+}
+
 @Entity('vehicles')
 export class Vehicle {
   @PrimaryColumn('uuid')
@@ -28,4 +39,7 @@ export class Vehicle {
 
   @Column({ type: 'enum', enum: FuelType })
   fuel_type!: FuelType;
+
+  @Column({ type: 'enum', enum: BodyType })
+  body_type!: BodyType;
 }

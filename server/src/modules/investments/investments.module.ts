@@ -25,7 +25,10 @@ import { DeleteCorrelationHandler } from './features/deleteCorrelation/delete-co
 import { DeleteCorrelationController } from './features/deleteCorrelation/delete-correlation.controller';
 import { CalculatePortfolioReturnController } from './features/calculatePortfolioReturn/calculate-portfolio-return.controller';
 import { CalculatePortfolioReturnHandler } from './features/calculatePortfolioReturn/calculate-portfolio-return.handler';
+import { PreviewPortfolioController } from './features/previewPortfolio/preview-portfolio.controller';
+import { PreviewPortfolioHandler } from './features/previewPortfolio/preview-portfolio.handler';
 import { InvestmentPortfolio } from 'src/common/entities/investment-portfolio.entity';
+import { PortfoliosModule } from '../portfolios/portfolios.module';
 
 @Module({
   imports: [
@@ -35,6 +38,7 @@ import { InvestmentPortfolio } from 'src/common/entities/investment-portfolio.en
       MarketCorrelation,
       InvestmentPortfolio,
     ]),
+    PortfoliosModule,
   ],
   controllers: [
     CreateFullInstrumentController,
@@ -48,6 +52,7 @@ import { InvestmentPortfolio } from 'src/common/entities/investment-portfolio.en
     UpdateCorrelationController,
     DeleteCorrelationController,
     CalculatePortfolioReturnController,
+    PreviewPortfolioController,
   ],
   providers: [
     CreateFullInstrumentHandler,
@@ -61,6 +66,7 @@ import { InvestmentPortfolio } from 'src/common/entities/investment-portfolio.en
     UpdateCorrelationHandler,
     DeleteCorrelationHandler,
     CalculatePortfolioReturnHandler,
+    PreviewPortfolioHandler,
   ],
   exports: [TypeOrmModule, CalculatePortfolioReturnHandler],
 })

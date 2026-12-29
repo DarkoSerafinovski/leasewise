@@ -1,3 +1,33 @@
-server/node_modules/
+# Dependencies (any level)
+node_modules/
+
+# Build output
 server/dist/
+.next/
+out/
+build/
+coverage/
+*.tsbuildinfo
+
+# Env files (keep only examples)
 .env
+.env.*
+!.env.example
+
+# Local emulators (Azurite)
+__azurite_db_*
+__blobstorage__/
+__queuestorage__/
+__tablestorage__/
+
+# Build artefacts written to broken Windows paths (e.g. client/D:\...\.next)
+client/D*Diplomski*/
+
+# Logs / OS / IDE
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
