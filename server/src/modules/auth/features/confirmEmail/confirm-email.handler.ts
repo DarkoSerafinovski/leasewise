@@ -15,7 +15,7 @@ export class ConfirmEmailHandler {
   async execute({ token }: ConfirmEmailDto) {
     await this.dataSource.transaction(async (manager) => {
       const userId = await this.accountLinks.consume(
-        AccountTokenPurpose.EMAIL_CONFIRMATION,
+        [AccountTokenPurpose.EMAIL_CONFIRMATION],
         token,
         manager,
       );

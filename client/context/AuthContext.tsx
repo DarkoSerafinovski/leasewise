@@ -8,12 +8,14 @@ export enum UserRole {
   ADMIN = "admin",
   INDIVIDUAL = "individual",
   BUSINESS = "business",
+  PARTNER = "partner",
+  SALON = "salon",
 }
 
 interface User {
   id: string;
   email: string;
-  role: "individual" | "business" | "admin";
+  role: `${UserRole}`;
   name: string;
   isActive?: boolean;
 }

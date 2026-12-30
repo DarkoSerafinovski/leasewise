@@ -8,15 +8,22 @@ import {
   PrimaryGeneratedColumn,
 } from 'typeorm';
 import { Financing } from './financing.entity';
+import { Inquiry } from './inquiry.entity';
 import { User } from './user.entity';
 
 export enum NotificationType {
   REFINANCING = 'refinancing',
   RATE_CHANGE = 'rate_change',
+  /** Za kuću: stigao je upit, ili ga je kupac povukao. */
+  INQUIRY_NEW = 'inquiry_new',
+  INQUIRY_WITHDRAWN = 'inquiry_withdrawn',
+  /** Za kupca: kuća je promenila stanje upita. */
+  INQUIRY_STATUS = 'inquiry_status',
 }
 
 @Index('IDX_notifications_user_id', ['user_id'])
 @Index('IDX_notifications_financing_id', ['financing_id'])
+@Index('IDX_notifications_inquiry_id', ['inquiry_id'])
 @Entity('notifications')
 export class Notification {
   @PrimaryGeneratedColumn('uuid')
@@ -32,15 +39,25 @@ export class Notification {
   })
   user!: User;
 
-  @Column('uuid')
-  financing_id!: string;
+  @Column({ type: 'uuid', nullable: true })
+  financing_id!: string | null;
 
-  @ManyToOne(() => Financing, { onDelete: 'CASCADE' })
+  @ManyToOne(() => Financing, { onDelete: 'CASCADE', nullable: true })
   @JoinColumn({
     name: 'financing_id',
     foreignKeyConstraintName: 'FK_notifications_financing_id',
   })
-  financing!: Financing;
+  financing!: Financing | null;
+
+  @Column({ type: 'uuid', nullable: true })
+  inquiry_id!: string | null;
+
+  @ManyToOne(() => Inquiry, { onDelete: 'CASCADE', nullable: true })
+  @JoinColumn({
+    name: 'inquiry_id',
+    foreignKeyConstraintName: 'FK_notifications_inquiry_id',
+  })
+  inquiry!: Inquiry | null;
 
   @Column({ type: 'varchar', length: 32 })
   type!: NotificationType;
@@ -54,7 +71,7 @@ export class Notification {
   @Column({ type: 'timestamptz', nullable: true })
   read_at!: Date | null;
 
-  /** Šalje se samo poruka o refinansiranju, najviše jednom. */
+  /** Vodi ga samo poruka o refinansiranju, koja se šalje najviše jednom. */
   @Column({ type: 'timestamptz', nullable: true })
   emailed_at!: Date | null;
 

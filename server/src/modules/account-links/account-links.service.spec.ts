@@ -86,18 +86,18 @@ describe('AccountLinksService', () => {
     it('looks up the hash for this purpose and returns the user', async () => {
       query.execute.mockResolvedValue({ raw: [{ user_id: 'u1' }] });
       await expect(
-        service.consume(PASSWORD_RESET, 'abc', manager),
+        service.consume([PASSWORD_RESET], 'abc', manager),
       ).resolves.toBe('u1');
       expect(query.where).toHaveBeenCalledWith(expect.any(String), {
         hash: hashToken('abc'),
-        purpose: PASSWORD_RESET,
+        purposes: [PASSWORD_RESET],
       });
     });
 
     it('rejects an unknown, used or expired link', async () => {
       query.execute.mockResolvedValue({ raw: [] });
       await expect(
-        service.consume(PASSWORD_RESET, 'abc', manager),
+        service.consume([PASSWORD_RESET], 'abc', manager),
       ).rejects.toBeInstanceOf(BusinessValidationException);
     });
   });

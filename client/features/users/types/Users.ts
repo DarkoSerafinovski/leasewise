@@ -1,4 +1,4 @@
-export type UserRole = "individual" | "business";
+export type UserRole = "individual" | "business" | "partner" | "salon";
 
 export interface IndividualProfile {
   user_id: string;
@@ -84,6 +84,9 @@ export interface User {
 }
 
 export interface UserDetail extends User {
+  /** Kuća partnera. */
+  provider: { id: string; name: string } | null;
+  salonPage: { salon_name: string } | null;
   documents: UserDocument[];
   investmentProfile: InvestmentProfile | null;
 }

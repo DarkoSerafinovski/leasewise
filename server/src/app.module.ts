@@ -22,6 +22,10 @@ import { ProvidersModule } from './modules/providers/providers.module';
 import { AiAnalysisModule } from './modules/ai/ai.modules';
 import { FinancialPlanModule } from './modules/financial-plan/financial-plan.module';
 import { FinancingsModule } from './modules/financings/financings.module';
+import { PartnersModule } from './modules/partners/partners.module';
+import { PartnerPagesModule } from './modules/partner-pages/partner-pages.module';
+import { InquiriesModule } from './modules/inquiries/inquiries.module';
+import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { validateEnv } from './config/env.validation';
 import { MIGRATIONS_GLOB } from './database/typeorm.options';
@@ -65,6 +69,10 @@ import { MIGRATIONS_GLOB } from './database/typeorm.options';
     FinancingsModule,
     FinancialPlanModule,
     NotificationsModule,
+    PartnersModule,
+    PartnerPagesModule,
+    InquiriesModule,
+    AnalyticsModule,
   ],
   controllers: [AppController],
   providers: [

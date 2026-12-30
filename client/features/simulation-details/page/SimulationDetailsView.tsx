@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { useVehicle } from "@/features/assets-catalog/hooks/useVehicles";
+import { InquiryPrompt } from "@/features/inquiries/components/InquiryPrompt";
 import { fromSavedSimulation } from "@/features/simulation-result/components/report/report-data";
 import { SimulationReport } from "@/features/simulation-result/components/report/SimulationReport";
 import { useSimulation } from "@/features/simulation-result/hooks/useSimulation";
@@ -103,6 +104,17 @@ export const SimulationDetailsView = () => {
               Napravite plan
             </Link>
           </section>
+          {simulation.product.product_type !== "MORTGAGE" && (
+            <InquiryPrompt
+              providerId={simulation.product.provider_id}
+              terms={{
+                assetId: simulation.asset_id,
+                productId: simulation.financial_product_id,
+                downPaymentPct: Number(simulation.down_payment_pct),
+                tenureMonths: simulation.loanTermMonths,
+              }}
+            />
+          )}
           {/* Kod zakupa nema duga koji se otplaćuje. */}
           {simulation.product.product_type !== "OPERATING_LEASE" && (
             <section className="flex flex-wrap items-center justify-between gap-4 border-2 border-foreground p-5">

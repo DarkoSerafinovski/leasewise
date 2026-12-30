@@ -1,6 +1,14 @@
-import { Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+} from '@nestjs/common';
 import { CurrentUser } from 'src/modules/auth/decorators/current-user.decorator';
 import { NotificationsService } from '../../notifications.service';
+import { MarkReadDto } from './mark-read.dto';
 
 /** Samo sopstvena obaveštenja: korisnik se uzima iz sesije, bez ID-ja. */
 @Controller('notifications')
@@ -13,8 +21,11 @@ export class MyNotificationsController {
   }
 
   @Post('read')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  markAllRead(@CurrentUser('userId') userId: string): Promise<void> {
-    return this.notifications.markAllRead(userId);
+  @HttpCode(HttpStatus.OK)
+  markRead(
+    @CurrentUser('userId') userId: string,
+    @Body() { scope }: MarkReadDto,
+  ) {
+    return this.notifications.markRead(userId, scope);
   }
 }

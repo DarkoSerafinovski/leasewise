@@ -10,6 +10,12 @@ import { ProductCondition } from 'src/common/entities/product-condition.entity';
 import { TaxShieldRule } from 'src/common/entities/tax-shield-rule.entity';
 import { ProductEligibility } from 'src/common/entities/product-eligibility.entity';
 import { EntityNotFoundException } from 'src/common/exceptions/entity-not-found.exception';
+import {
+  diffProducts,
+  PRODUCT_RELATIONS,
+  recordProductChange,
+  type ChangeAuthor,
+} from '../../product-changes';
 
 @Injectable()
 export class UpdateFullProductHandler {
@@ -18,18 +24,27 @@ export class UpdateFullProductHandler {
   async execute(
     id: string,
     dto: UpdateFullProductDto,
+    author: ChangeAuthor,
   ): Promise<FinancialProduct> {
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
 
     try {
+      // Zaključan red: istovremene izmene se beleže jedna za drugom.
       const product = await queryRunner.manager.findOne(FinancialProduct, {
         where: { id },
+        lock: { mode: 'pessimistic_write' },
       });
       if (!product) {
         throw new EntityNotFoundException('Finansijski proizvod', id);
       }
+      const load = () =>
+        queryRunner.manager.findOneOrFail(FinancialProduct, {
+          where: { id },
+          relations: PRODUCT_RELATIONS,
+        });
+      const before = await load();
 
       const { conditions, eligibility, taxRules, ...mainFields } = dto;
 
@@ -68,18 +83,16 @@ export class UpdateFullProductHandler {
         await queryRunner.manager.save(newEligibility);
       }
 
+      const after = await load();
+      await recordProductChange(
+        queryRunner.manager,
+        id,
+        author,
+        'updated',
+        diffProducts(before, after),
+      );
       await queryRunner.commitTransaction();
-
-      return await queryRunner.manager.findOneOrFail(FinancialProduct, {
-        where: { id },
-        relations: [
-          'provider',
-          'conditions',
-          'conditions.index_rate_ref',
-          'tax_rules',
-          'eligibility_rules',
-        ],
-      });
+      return after;
     } catch (err: any) {
       await queryRunner.rollbackTransaction();
       const errorMessage =

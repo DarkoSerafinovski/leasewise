@@ -61,7 +61,7 @@ export default function FinancingsView() {
         <Button onClick={() => setEdited("new")}>Dodajte finansiranje</Button>
       </header>
 
-      <NotificationsSection />
+      <NotificationsSection scope="financing" />
 
       {error && (
         <p role="alert" className="font-semibold text-danger">

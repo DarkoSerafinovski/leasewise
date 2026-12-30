@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/context/AuthContext";
+import { recordOfferView } from "@/features/analytics/record-event";
 import { useVehicle } from "@/features/assets-catalog/hooks/useVehicles";
 import { DebtNotice } from "@/features/eligible-products/components/DebtNotice";
 import {
@@ -18,8 +19,11 @@ import {
 } from "@/features/eligible-products/financing-terms";
 import { useOfferEstimate } from "@/features/eligible-products/hooks/useOfferEstimate";
 import type { OfferTerms } from "@/features/eligible-products/types/product";
+import { InquiryPrompt } from "@/features/inquiries/components/InquiryPrompt";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { formatPercent } from "@/lib/format";
+import { isClientRole } from "@/lib/roles";
+import { ChangeHistory } from "../components/ChangeHistory";
 import { PaymentSummary } from "../components/PaymentSummary";
 import { ProductEditForm } from "../components/ProductEditForm";
 import { ProductHero } from "../components/ProductHero";
@@ -68,6 +72,7 @@ function LoadedProduct({
 }) {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
+  const isClient = isClientRole(user?.role);
   const [isEditing, setIsEditing] = useState(false);
   const { conditions } = product;
   const limits = {
@@ -81,6 +86,11 @@ function LoadedProduct({
     ...readFinancingTerms(searchParams),
   });
   const terms = clampTerms(selectedTerms, limits);
+
+  const isCounted = !!assetId && isClient;
+  useEffect(() => {
+    if (isCounted) recordOfferView(product.id);
+  }, [isCounted, product.id]);
 
   const { data: vehicle } = useVehicle(assetId);
   const { offer, isPending, isUpdating } = useOfferEstimate(
@@ -150,7 +160,7 @@ function LoadedProduct({
         terms={terms}
         minDownPaymentPct={Math.ceil(limits.minDownPaymentPct)}
         simulationHref={
-          assetId && !isAdmin
+          assetId && isClient
             ? `/dashboard/portfolios?assetId=${assetId}&financeId=${product.id}&${query}`
             : undefined
         }
@@ -169,7 +179,7 @@ function LoadedProduct({
       {suitability && (
         <DebtNotice suitability={suitability} onApply={setTerms} />
       )}
-      {assetId && !isAdmin && !isPending && !suitability && (
+      {assetId && isClient && !isPending && !suitability && (
         <p className="text-lg">
           {offer ? (
             <>
@@ -199,6 +209,13 @@ function LoadedProduct({
         />
       )}
 
+      {assetId && isClient && offer && !isUpdating && (
+        <InquiryPrompt
+          providerId={product.provider?.id}
+          terms={{ assetId, productId: product.id, ...paidTerms }}
+        />
+      )}
+
       {suitability?.readiness && (
         <section className="space-y-7 border-t-2 border-foreground pt-6">
           <h2 className="text-3xl leading-tight font-extrabold tracking-tight">
@@ -224,6 +241,12 @@ function LoadedProduct({
         showTax={user?.role !== "individual"}
         isBusiness={user?.role === "business"}
       />
+      {isAdmin && (
+        <ChangeHistory
+          productId={product.id}
+          url={`/financial-products/${product.id}/changes`}
+        />
+      )}
     </div>
   );
 }

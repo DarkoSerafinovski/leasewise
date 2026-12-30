@@ -4,9 +4,10 @@ import {
   ReportSection,
 } from "@/features/simulation-result/components/report/ReportSection";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { formatDate } from "@/lib/format";
 import { useExplanation, useWriteExplanation } from "../hooks/useExplanation";
 
-/** Rezultat ispričan rečima. AI se zove samo na dugme, zbog dnevnog limita. */
+/** Rezultat ispričan rečima. AI se zove samo na dugme, zbog limita. */
 export function ExplanationSection({ simulationId }: { simulationId: string }) {
   const { data: explanation, error } = useExplanation(simulationId);
   const writing = useWriteExplanation(simulationId);
@@ -30,12 +31,14 @@ export function ExplanationSection({ simulationId }: { simulationId: string }) {
   }
 
   const isWrittenByAi = explanation.source === "ai";
+  const { limit, remaining, renewsOn } = explanation.quota;
+  const canAsk = !isWrittenByAi && remaining > 0;
   return (
     <ReportSection
       title="Šta ovo znači za vas"
       description={explanation.summary}
       badge={
-        !isWrittenByAi && (
+        canAsk && (
           <Button
             variant="outline"
             size="sm"
@@ -55,10 +58,25 @@ export function ExplanationSection({ simulationId }: { simulationId: string }) {
           )}
         </p>
       )}
-      {writing.data?.source === "template" && (
+      {canAsk && (
+        <p className="text-subtle">
+          Ovog meseca imate još {remaining} od {limit} AI objašnjenja. Troši ih
+          i „Objašnjenje (PDF)“, a već napisan tekst se ne broji ponovo.
+        </p>
+      )}
+      {!isWrittenByAi && limit > 0 && remaining === 0 && (
+        <p role="status" className="border-2 border-border p-5">
+          <strong>
+            Iskoristili ste AI objašnjenja za ovaj mesec ({limit}).
+          </strong>{" "}
+          Nova dobijate {formatDate(renewsOn)} Ispod je naše objašnjenje, sa
+          istim brojevima.
+        </p>
+      )}
+      {canAsk && writing.data?.source === "template" && (
         <p role="status" className="border-2 border-warning p-5 font-semibold">
-          AI trenutno nije dostupan. Ispod je naše objašnjenje, sa istim
-          brojevima.
+          AI trenutno nije dostupan, pa ovaj pokušaj nije potrošen. Ispod je
+          naše objašnjenje, sa istim brojevima.
         </p>
       )}
       <div

@@ -17,6 +17,8 @@ export class GetUserByIdHandler {
       relations: [
         'businessProfile',
         'individualProfile',
+        'provider',
+        'salonPage',
         'documents',
         'documents.type',
         'investmentProfile',

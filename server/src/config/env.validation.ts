@@ -133,6 +133,13 @@ export class EnvironmentVariables {
   @Max(5)
   GROQ_MAX_RETRIES: number = 0;
 
+  /** AI objašnjenja po korisniku mesečno, posle toga gotov tekst; 0 ih isključuje. */
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(1000)
+  AI_EXPLANATIONS_PER_MONTH: number = 5;
+
   /** Comma-separated list of allowed frontend origins (credentials enabled). */
   @IsOptional()
   @IsString()

@@ -19,11 +19,18 @@ export const queryKeys = {
     all: ["simulations"] as const,
     list: ["simulations", "list"] as const,
     // Van `all`: tekst se ne menja, pa ga čuvanje druge simulacije ne osvežava.
+    explanations: ["simulation-explanation"] as const,
     explanation: (id: string) => ["simulation-explanation", id] as const,
     comparison: (request: string) =>
       ["simulations", "comparison", request] as const,
     recommendations: (request: string) =>
       ["simulations", "recommendations", request] as const,
+  },
+  inquiries: {
+    all: ["inquiries"] as const,
+    list: ["inquiries", "list"] as const,
+    providers: ["inquiries", "providers"] as const,
+    preview: (terms: string) => ["inquiries", "preview", terms] as const,
   },
   financialPlan: ["financial-plan"] as const,
   financings: ["financings"] as const,
@@ -41,6 +48,7 @@ export const queryKeys = {
       all: ["admin", "users"] as const,
       list: (query: string) => ["admin", "users", "list", query] as const,
       detail: (id: string) => ["admin", "users", "detail", id] as const,
+      partners: ["admin", "users", "partners"] as const,
     },
     profileCount: ["admin", "profile-count"] as const,
   },
@@ -62,6 +70,25 @@ export const queryKeys = {
     eligible: (assetId: string, query: string) =>
       ["financial-products", "eligible", assetId, query] as const,
   },
+  productChanges: (id: string) => ["product-changes", id] as const,
+  partnerPage: {
+    all: ["partner-page"] as const,
+    view: (slug: string) => ["partner-page", "view", slug] as const,
+    offers: (slug: string, terms: string) =>
+      ["partner-page", "offers", slug, terms] as const,
+    qrCode: (url: string) => ["qr-code", url] as const,
+  },
+  partner: {
+    all: ["partner"] as const,
+    page: ["partner", "page"] as const,
+    provider: ["partner", "provider"] as const,
+    offers: ["partner", "offers"] as const,
+    offer: (id: string) => ["partner", "offers", id] as const,
+    inquiries: ["partner", "inquiries"] as const,
+    inquiryList: (status: string, page: number) =>
+      ["partner", "inquiries", status, page] as const,
+  },
+  analytics: (url: string, days: string) => ["analytics", url, days] as const,
   confirmEmail: (token: string) => ["confirm-email", token] as const,
   vehicleCost: (request: string) => ["vehicle-cost", request] as const,
 };

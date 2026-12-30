@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
-import { DataSource } from 'typeorm';
-import { AccountTokenPurpose } from 'src/common/entities/account-token.entity';
+import { DataSource, In } from 'typeorm';
+import {
+  AccountToken,
+  PASSWORD_PURPOSES,
+} from 'src/common/entities/account-token.entity';
 import { User } from 'src/common/entities/user.entity';
 import { AccountLinksService } from 'src/modules/account-links/account-links.service';
 import { SessionsService } from 'src/modules/sessions/sessions.service';
@@ -18,7 +21,7 @@ export class ResetPasswordHandler {
   async execute({ token, password }: ResetPasswordDto) {
     const user = await this.dataSource.transaction(async (manager) => {
       const userId = await this.accountLinks.consume(
-        AccountTokenPurpose.PASSWORD_RESET,
+        PASSWORD_PURPOSES,
         token,
         manager,
       );
@@ -29,6 +32,11 @@ export class ResetPasswordHandler {
         password_changed_at: now,
         // Link je stigao na tu adresu, pa je time i potvrđena.
         email_confirmed_at: found.email_confirmed_at ?? now,
+      });
+      // Ni pozivnica ni drugi link više ne smeju da važe.
+      await manager.delete(AccountToken, {
+        user_id: userId,
+        purpose: In(PASSWORD_PURPOSES),
       });
       await this.sessions.endAll(userId, manager);
       return found;

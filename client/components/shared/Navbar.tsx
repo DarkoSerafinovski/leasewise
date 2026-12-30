@@ -8,8 +8,10 @@ import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { useAuth, UserRole } from "@/context/AuthContext";
 import { useLogout } from "@/features/auth/hooks/useLogout";
 import { useNotifications } from "@/features/financing/hooks/useNotifications";
+import { getNotificationPage } from "@/features/financing/notification-pages";
+import { getHomePath, isClientRole } from "@/lib/roles";
 import { MobileMenu } from "./MobileMenu";
-import { getMainLinks } from "./navigation";
+import { getMainLinks, isPartnerPage } from "./navigation";
 
 const emptySubscribe = () => () => {};
 
@@ -28,10 +30,14 @@ export default function Navbar() {
   const isSignedIn = isMounted && isAuthenticated;
   const role = isSignedIn ? user?.role : undefined;
   const isAdmin = role === UserRole.ADMIN;
+  const hasNotifications = isClientRole(role) || role === UserRole.PARTNER;
   const { data: notifications } = useNotifications({
-    enabled: isSignedIn && !isAdmin,
+    enabled: hasNotifications,
   });
-  const unread = isSignedIn && !isAdmin ? (notifications?.unread ?? 0) : 0;
+  const unread = hasNotifications ? (notifications?.unread ?? 0) : 0;
+  const newest = notifications?.items.find(({ isRead }) => !isRead);
+
+  if (isPartnerPage(pathname)) return null;
 
   return (
     <header className="sticky top-0 z-50 flex h-16 w-full items-center gap-1 bg-header px-4 text-header-foreground sm:gap-4 sm:px-6">
@@ -66,7 +72,7 @@ export default function Navbar() {
         <>
           {unread > 0 && (
             <Link
-              href="/dashboard/finansiranje"
+              href={getNotificationPage(newest, role).href}
               prefetch={false}
               aria-label={`Nova obaveštenja: ${unread}`}
               title="Nova obaveštenja"
@@ -77,7 +83,7 @@ export default function Navbar() {
             </Link>
           )}
           <Link
-            href={isAdmin ? "/admin" : "/dashboard"}
+            href={getHomePath(role)}
             prefetch={false}
             title={user?.email}
             className="hidden h-11 max-w-56 items-center bg-header-foreground px-4 font-bold text-header sm:flex"

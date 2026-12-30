@@ -12,7 +12,14 @@ import { User } from './user.entity';
 export enum AccountTokenPurpose {
   PASSWORD_RESET = 'password_reset',
   EMAIL_CONFIRMATION = 'email_confirmation',
+  PARTNER_INVITE = 'partner_invite',
 }
+
+/** Linkovi preko kojih se postavlja lozinka; nova lozinka ih sve poništava. */
+export const PASSWORD_PURPOSES = [
+  AccountTokenPurpose.PASSWORD_RESET,
+  AccountTokenPurpose.PARTNER_INVITE,
+];
 
 /** Jednokratan link iz emaila. Čuva se samo heš, pa baza ne otkriva link. */
 @Index('IDX_account_tokens_user_id', ['user_id'])

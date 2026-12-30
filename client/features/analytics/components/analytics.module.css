@@ -1,0 +1,58 @@
+.timeline {
+  position: relative;
+  margin-top: 1rem;
+  padding-top: 1.5rem;
+}
+
+/* Najveća vrednost, uz liniju do koje dopire najviši stubić. */
+.highest {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--subtle);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bars {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 10rem;
+  border-top: 1px solid var(--border);
+  border-bottom: 2px solid var(--foreground);
+}
+
+.bars:has(input:focus-visible) {
+  outline: 3px solid var(--ring);
+  outline-offset: 4px;
+}
+
+.bars span {
+  flex: 1 1 0;
+  min-width: 0;
+  background: var(--primary);
+}
+
+.bars span[data-active="true"] {
+  background: var(--foreground);
+}
+
+/* Nevidljiv klizač preko stubića: tastatura, dodir i čitači ekrana. */
+.bars input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  cursor: crosshair;
+  opacity: 0;
+  touch-action: pan-y;
+}
+
+.step {
+  height: 1rem;
+  background: var(--primary);
+}

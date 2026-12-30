@@ -1,4 +1,7 @@
 import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { AiUsage } from 'src/common/entities/ai-usage.entity';
+import { AiQuotaService } from './features/explanation/ai-quota.service';
 import { AiPdfExportHandler } from './features/aiPdfExport/ai-pdf-export.handler';
 import { AiPdfExportController } from './features/aiPdfExport/ai-pdf-export.controller';
 import { SimulationsModule } from '../simulations/simulations.module';
@@ -8,9 +11,10 @@ import { SimulationExplanationController } from './features/explanation/simulati
 import { SimulationExplanationHandler } from './features/explanation/simulation-explanation.handler';
 
 @Module({
-  imports: [SimulationsModule, PdfModule],
+  imports: [TypeOrmModule.forFeature([AiUsage]), SimulationsModule, PdfModule],
   controllers: [SimulationExplanationController, AiPdfExportController],
   providers: [
+    AiQuotaService,
     ExplanationWriter,
     SimulationExplanationHandler,
     AiPdfExportHandler,

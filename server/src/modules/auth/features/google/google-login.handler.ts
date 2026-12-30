@@ -48,6 +48,8 @@ export class GoogleLoginHandler {
       .addSelect('user.google_id')
       .leftJoinAndSelect('user.individualProfile', 'individualProfile')
       .leftJoinAndSelect('user.businessProfile', 'businessProfile')
+      .leftJoinAndSelect('user.provider', 'provider')
+      .leftJoinAndSelect('user.salonPage', 'salonPage')
       .where(condition, { value })
       .getOne();
   }

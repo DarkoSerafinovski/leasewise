@@ -7,6 +7,8 @@ export interface SimulationExplanation {
   sections: { title: string; paragraphs: string[] }[];
   /** `template`: gotov tekst sa servera, bez AI-ja. */
   source: "ai" | "template";
+  /** AI objašnjenja ovog korisnika u tekućem mesecu. */
+  quota: { limit: number; remaining: number; renewsOn: string };
 }
 
 /** Postojeće objašnjenje; ne troši dnevni limit AI servisa. */
@@ -32,10 +34,16 @@ export function useWriteExplanation(simulationId: string) {
       );
       return data;
     },
-    onSuccess: (data) =>
+    onSuccess: (data) => {
       queryClient.setQueryData(
         queryKeys.simulations.explanation(simulationId),
         data,
-      ),
+      );
+      // Na ostalim simulacijama se promenio preostali broj.
+      return queryClient.invalidateQueries({
+        queryKey: queryKeys.simulations.explanations,
+        refetchType: "none",
+      });
+    },
   });
 }

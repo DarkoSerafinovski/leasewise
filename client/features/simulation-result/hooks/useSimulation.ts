@@ -225,6 +225,10 @@ export function useSimulation() {
       setError(errorMessage);
       return null;
     } finally {
+      // PDF je možda napisao tekst i potrošio jedno AI objašnjenje.
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.simulations.explanations,
+      });
       setIsAiExporting(false);
     }
   };

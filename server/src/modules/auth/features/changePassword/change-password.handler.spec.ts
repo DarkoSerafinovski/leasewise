@@ -1,8 +1,8 @@
 import * as bcrypt from 'bcrypt';
-import type { DataSource } from 'typeorm';
+import { In, type DataSource } from 'typeorm';
 import {
   AccountToken,
-  AccountTokenPurpose,
+  PASSWORD_PURPOSES,
 } from 'src/common/entities/account-token.entity';
 import { User } from 'src/common/entities/user.entity';
 import type { AccountLinksService } from 'src/modules/account-links/account-links.service';
@@ -58,7 +58,7 @@ describe('ChangePasswordHandler', () => {
     expect(changes.password_changed_at).toBeInstanceOf(Date);
     expect(manager.delete).toHaveBeenCalledWith(AccountToken, {
       user_id: 'u1',
-      purpose: AccountTokenPurpose.PASSWORD_RESET,
+      purpose: In(PASSWORD_PURPOSES),
     });
     expect(sessions.endAll).toHaveBeenCalledWith('u1', manager);
     expect(links.notifyPasswordChanged).toHaveBeenCalledWith(user);

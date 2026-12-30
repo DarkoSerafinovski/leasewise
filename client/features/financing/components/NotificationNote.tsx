@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { useNotifications } from "../hooks/useNotifications";
+import { getNotificationPage } from "../notification-pages";
 
 /** Najnovije nepročitano obaveštenje, na pregledu. */
 export function NotificationNote() {
   const { data } = useNotifications();
   const latest = data?.items.find(({ isRead }) => !isRead);
   if (!data?.unread || !latest) return null;
+  const page = getNotificationPage(latest, undefined);
 
   return (
     <section className="flex flex-wrap items-center justify-between gap-4 border-2 border-foreground p-5">
@@ -16,10 +18,10 @@ export function NotificationNote() {
         <p className="text-subtle">{latest.body}</p>
       </div>
       <Link
-        href="/dashboard/finansiranje"
+        href={page.href}
         className="inline-flex h-12 items-center bg-primary px-6 font-bold text-primary-foreground hover:bg-primary-hover"
       >
-        Pogledajte obračun
+        {page.label}
       </Link>
     </section>
   );

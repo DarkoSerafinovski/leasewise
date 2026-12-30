@@ -50,15 +50,21 @@ export interface FinancingDto {
 /** Početne vrednosti forme; ono što nedostaje korisnik unosi sam. */
 export type FinancingDraft = Partial<FinancingDto>;
 
+export interface NotificationItem {
+  id: string;
+  type:
+    | "refinancing"
+    | "rate_change"
+    | "inquiry_new"
+    | "inquiry_withdrawn"
+    | "inquiry_status";
+  title: string;
+  body: string;
+  createdAt: string;
+  isRead: boolean;
+}
+
 export interface NotificationList {
   unread: number;
-  items: Array<{
-    id: string;
-    financingId: string;
-    type: "refinancing" | "rate_change";
-    title: string;
-    body: string;
-    createdAt: string;
-    isRead: boolean;
-  }>;
+  items: NotificationItem[];
 }

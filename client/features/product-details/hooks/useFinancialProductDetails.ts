@@ -26,8 +26,10 @@ export function useUpdateFinancialProduct(id: string) {
       (await api.patch(`/financial-products/${id}`, dto)).data,
     // Menjaju se i rate u ponudama za vozila.
     onSuccess: () =>
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.financialProducts.all,
-      }),
+      Promise.all(
+        [queryKeys.financialProducts.all, queryKeys.productChanges(id)].map(
+          (queryKey) => queryClient.invalidateQueries({ queryKey }),
+        ),
+      ),
   });
 }

@@ -50,6 +50,18 @@ const LINKS: Record<
       ],
     },
   },
+  [AccountTokenPurpose.PARTNER_INVITE]: {
+    path: '/nova-lozinka',
+    validForMs: 72 * HOUR_MS,
+    label: 'Postavite lozinku',
+    mail: {
+      subject: 'Vaš partnerski nalog',
+      paragraphs: [
+        'Otvoren vam je partnerski nalog na Leasewise platformi. U njemu sami uređujete šta kupci vide o vama.',
+        'Postavite lozinku i prijavite se ovom email adresom. Link važi tri dana i može da se iskoristi jednom.',
+      ],
+    },
+  },
 };
 
 export const hashToken = (token: string) =>
@@ -129,7 +141,7 @@ export class AccountLinksService {
    * link ne mogu da iskoriste dva zahteva u isto vreme.
    */
   async consume(
-    purpose: AccountTokenPurpose,
+    purposes: AccountTokenPurpose[],
     token: string,
     manager: EntityManager,
   ): Promise<string> {
@@ -137,9 +149,9 @@ export class AccountLinksService {
       .createQueryBuilder()
       .delete()
       .from(AccountToken)
-      .where('token_hash = :hash AND purpose = :purpose', {
+      .where('token_hash = :hash AND purpose IN (:...purposes)', {
         hash: hashToken(token),
-        purpose,
+        purposes,
       })
       .andWhere('expires_at > :now', { now: new Date() })
       .returning('user_id')

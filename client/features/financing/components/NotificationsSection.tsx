@@ -1,29 +1,25 @@
 "use client";
 
-import { useEffect } from "react";
 import { formatDate } from "@/lib/format";
 import {
-  useMarkNotificationsRead,
   useNotifications,
+  useReadNotifications,
 } from "../hooks/useNotifications";
+import { getScope, type NotificationScope } from "../notification-pages";
 
-/** Poslednja obaveštenja. Otvaranje strane ih označava kao pročitana. */
-export function NotificationsSection() {
+/** Poslednja obaveštenja za ovu stranu, koja time postaju pročitana. */
+export function NotificationsSection({ scope }: { scope: NotificationScope }) {
   const { data } = useNotifications();
-  const { mutate: markRead } = useMarkNotificationsRead();
-  const hasUnread = !!data?.unread;
+  useReadNotifications(scope);
+  const items = data?.items.filter((item) => getScope(item) === scope) ?? [];
 
-  useEffect(() => {
-    if (hasUnread) markRead();
-  }, [hasUnread, markRead]);
-
-  if (!data || data.items.length === 0) return null;
+  if (items.length === 0) return null;
 
   return (
     <section>
       <h2 className="text-2xl font-extrabold tracking-tight">Obaveštenja</h2>
       <ul className="mt-3 border-t-2 border-foreground">
-        {data.items.map((item) => (
+        {items.map((item) => (
           <li key={item.id} className="border-b border-border py-4">
             <h3 className="text-lg font-bold">
               {!item.isRead && (

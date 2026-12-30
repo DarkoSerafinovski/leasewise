@@ -114,7 +114,7 @@ Platforma za simulaciju finansiranja imovine (vozila, nekretnine): lizing/kredit
   - Nacrtano vozilo je `VehicleScene`: podloga označava gorivo, a oblik je karoserija iz baze (`vehicles.body_type`). Nova karoserija se dodaje u `BodyType` na serveru (uz migraciju), pa u `Car.tsx` i `BODY_TYPE_LABELS`. Ponude ređa `rankOffers`, od najniže rate koju računa server.
   - Katalog: stanje i upit filtera su u `catalog-filters.ts`, a vozila se čitaju preko `hooks/useVehicles.ts` (TanStack Query, ključevi `queryKeys.assets`). Unos i izmena vozila invalidiraju `queryKeys.assets.all`.
   - Prozori koriste `components/ui/Modal.tsx` (`<dialog>`, prikazuje se samo dok je otvoren). Rata jedne ponude za vozilo stiže sa servera preko `useOfferEstimate`, a kamata se prikazuje preko `getContractRatePct` (nominalna + indeks), nikad samo `nominal_interest_rate`.
-  - Strana proizvoda je za čitanje, a uslove menja samo admin u `ProductEditForm`. Portfolio kartica prikazuje raspon prinosa (`ReturnRange`: očekivani prinos ± rizik).
+  - Strana proizvoda je za čitanje, a uslove menja admin u `ProductEditForm`, a partner na `/partner` (`OfferForm`). Portfolio kartica prikazuje raspon prinosa (`ReturnRange`: očekivani prinos ± rizik).
   - Izveštaj simulacije je `SimulationReport` (`simulation-result/components/report`), isti za svež i za sačuvan rezultat. Trake, merači i raspon ishoda su u `report.module.css`, a svi iznosi „u odnosu na keš“ uključuju trošak obrade.
     - Iznosi kroz vreme se crtaju samo komponentom `TimeChart` (sopstveni SVG; mesec se bira mišem, dodirom ili strelicama), a u PDF-u preko `PdfLayoutService.drawLineChart`. Keš je uvek siv, a izabrano finansiranje u boji brenda.
     - `WaysSection` („Keš, kredit i lizing uporedo“) i `EndStateSection` dele traku `HoldingsBar` (vozilo + novac).
@@ -142,7 +142,41 @@ Platforma za simulaciju finansiranja imovine (vozila, nekretnine): lizing/kredit
   - `MonitoringScheduler` minut posle starta i na svakih 6 sati prvo osvežava EURIBOR, pa pokreće `MonitorFinancingsHandler`. Isključuje se preko `MONITORING_ENABLED=false`.
   - Promena kamate od 0,1 p.p. je samo obaveštenje na sajtu. Refinansiranje se javlja najviše jednom u 90 dana, a emailom samo uz `email_alerts` i potvrđenu adresu. Svako obaveštenje se prvo zauzme jednim `UPDATE` upitom, da ne nastane dvaput. Ono što važi već pri unosu vidi se na strani i ne šalje se.
   - EURIBOR (`index-rates/features/syncEuribor`): mesečni prosek sa ECB-a, besplatno i bez ključa. `source_period` je mesec proseka, a `null` kod ručnog unosa. Ručni unos ostaje dok ne stigne prosek za taj mesec.
-  - Novo obaveštenje je red u `notifications`. `GET /notifications` i `POST /notifications/read` rade samo nad sopstvenim. Broj nepročitanih je u gornjoj traci (`Navbar`).
+  - Novo obaveštenje je red u `notifications`. `GET /notifications` i `POST /notifications/read` rade samo nad sopstvenim. Čitanje traži `scope` (`financing` ili `inquiries`), jer se svaka vrsta čita na svojoj strani (`notification-pages.ts`), pa nov tip ide i u `SCOPE_TYPES`. Broj nepročitanih je u gornjoj traci (`Navbar`).
+
+- Partneri (`modules/partners`, `client/features/partner`, strane `/partner/*`): zaposleni u banci ili lizing kući sam uređuje ponude svoje kuće.
+  - Uloga `partner` je vezana za jednu kuću (`users.provider_id`). Kuća se uvek čita iz baze po prijavljenom korisniku, nikad iz zahteva ni iz JWT-a. Sve rute su pod `/partner` uz `@Roles('partner')`, a ponudu učitava samo `ManageOffersHandler.findOne` (tuđa je 403).
+  - Nalog otvara administrator (`/admin/partneri`, `ManagePartnersHandler`), bez lozinke. Pozivnica je `AccountTokenPurpose.PARTNER_INVITE` (tri dana) i vodi na `/nova-lozinka`. Nova lozinka poništava sve linkove iz `PASSWORD_PURPOSES`.
+  - Partner menja kamatu, EKS, obradu, učešće, rok, granicu zaduženosti i pravilo za vozila. Poreska pravila, marža i rezidualna vrednost su kod administratora, a stambene kredite ne vidi. Nova ponuda nije vidljiva dok je ne objavi. EKS ne može biti ispod ugovorne kamate.
+  - Izmene idu kroz iste handlere kao administratorske (`Create/UpdateFullProductHandler`, `ToggleActiveStatusHandler`), koji u istoj transakciji upisuju `product_changes` (`financial-products/product-changes.ts`). Novo polje ponude mora da se doda u `readFields` i u `ChangeHistory.tsx`. Partner ne vidi email administratora.
+  - Provere uloge na klijentu su u `lib/roles.ts` (`isClientRole`, `getHomePath`). Uslov „nije admin“ više ne znači da je korisnik kupac.
+
+- Strana partnera (`modules/partner-pages`, `client/features/partner-page`, javno `/p/<naziv>`, uređivanje na `/partner/strana`):
+  - Jedna strana po kući ili salonu (`partner_pages`): `provider_id` ili `salon_name`, nikad oba. Kuća prikazuje samo svoje ponude, a salon kuće koje sam izabere (`offered_provider_ids`). `slug` se posle nastanka ne menja, jer stoji na odštampanim QR kodovima.
+  - Uloga `salon` je za zaposlenog u auto-salonu (`users.salon_page_id`). Ima samo svoju stranu i nalog, bez ponuda i upita. Nalog otvara administrator na `/admin/partneri`, a isti naziv salona znači istu stranu.
+  - Čija je strana određuje samo `PartnerPagesService.findOwn`, iz baze. Javno se vraća samo `toPageView`, i to za objavljenu stranu. Za objavljivanje je potreban telefon ili email, a za salon i bar jedna kuća.
+  - Rate računa `common/finance/page-offers.ts` preko `calculateProductInstallment`. Vozilo nije iz kataloga, pa se vrednost na kraju zakupa procenjuje kao u javnom kalkulatoru. Uz ponudu koja ne važi uvek stoji razlog. Uz kamatu se uvek prikazuje i EKS.
+  - Ništa o kupcu se ne čuva: „Pitajte za ovu ponudu“ otvara njegov program za email.
+  - Logo je PNG ili JPG do 1 MB, bez SVG-a (može da sadrži skriptu), i jedini je fajl iz `DocumentStorageService` koji se javno prikazuje.
+  - Boju slova na boji partnera bira `getInkOn` (`brand-colors.ts`). Strana nema gornju traku platforme (`isPartnerPage`). Pregled kod partnera koristi isti `PageHero`.
+  - Granice unosa su i u `page-terms.ts` i u `PageOffersDto`. QR kod pravi `qrcode` u pregledaču.
+
+- Statistika (`modules/analytics`, `client/features/analytics`, strane `/partner/statistika` i `/admin/statistika`): samo zbirni brojevi, bez ijednog podatka o kupcu.
+  - Posete su dnevni zbirovi u `daily_counts` (strana partnera ili ponuda, događaj, dan, broj). Korisnik, IP adresa, uređaj i tačno vreme se ne upisuju, pa isti kupac može biti izbrojan više puta. Upisuje ih samo `RecordEventHandler`, jednim `INSERT ... ON CONFLICT`.
+  - Klijent broji preko `record-event.ts`, jednom po učitavanju strane. To se pamti samo u memoriji, nikad u cookie-ju ni u `localStorage`. Prijavljen partner i administrator se ne broje.
+  - Simulacije, upiti i novi kupci se broje iz postojećih tabela, pa postoje i za ranije periode. Svi SQL upiti su u `AnalyticsQueries` i vraćaju samo zbirove. Dan je uvek po beogradskom vremenu.
+  - „Šta kupci traže“ (medijane) se prikazuje tek od pet različitih kupaca (`MIN_CUSTOMERS`). Nov podatak o ponašanju kupaca ide uz isti prag.
+  - Periodi su 30, 91 i 364 dana (`period.ts`). Prethodni period je `null` kada posete tada još nisu brojane. Kuća i salon se čitaju iz baze (`findOwn`); salon ima samo svoju stranu (`house` je `null`).
+
+- Upiti (`modules/inquiries`, `client/features/inquiries`, strana `/dashboard/upiti`): kupac šalje svoje podatke jednoj kući, sa strane ponude ili iz sačuvane simulacije, uz saglasnost za baš taj upit.
+  - Šta kuća dobija određuje samo `inquiry-content.ts`. Kupac isti sadržaj vidi pre slanja (`GET /inquiries/preview`), a otisak (`fingerprint`) sprečava da ode nešto što nije video. Nov podatak se dodaje tamo, nikad samo u prikaz partneru. Ušteđevina se ne šalje.
+  - Primanja i obaveze idu samo uz posebno polje, i prikazuju se tek kada ga kupac izabere, jer saglasnost glasi na „prikazane podatke“.
+  - U `inquiries` je snimak (`shared_data`) i tekst saglasnosti. Povlačenje odmah briše snimak, a ostaje zapis bez ličnih podataka. Rata se računa iz današnjih uslova ponude, i kada upit kreće iz stare simulacije.
+  - Upit prima samo kuća sa uključenim partnerom koji ima lozinku (`findReceivingProviderIds`), inače se dugme ne prikazuje. Jedan otvoren upit po ponudi i vozilu (`UQ_inquiries_open`), najviše 10 po korisniku.
+  - Tekst saglasnosti (`buildConsentText`) nije pregledao pravnik.
+  - Kod kuće (`features/partnerInquiries`, `/partner/inquiries`, strana `/partner/upiti`): spisak po stanjima, promena stanja i izvoz u CSV. Stanja su `InquiryStatus`, a povučen upit je odvojeno (`withdrawn_at`). Posle `won` i `rejected` kupac može ponovo da pošalje isti upit.
+  - Obaveštenja šalje samo `InquiryNotifier`: kući za nov i povučen upit (na sajtu i emailom), kupcu za promenu stanja (samo na sajtu). U poruci za kuću nema podataka o kupcu, samo broj upita (`getInquiryNumber`) i vozilo.
+  - Novo polje iz `inquiry-content.ts` dodaje se i u `DATA_COLUMNS` (`inquiries-csv.ts`). Vrednost koja počinje kao formula dobija apostrof, jer deo teksta upisuje kupac.
 
 - „Moj finansijski plan“ (`modules/financial-plan`, `client/features/financial-plan`, strana `/dashboard/plan`): isti plan na strani (`GET /financial-plan`) i u PDF-u (`GET /financial-plan/pdf`), uz `simulationId` ili bez vozila.
   - Obračun i svi koraci su u `common/finance/financial-plan.ts`. Prihod, dugovi i novac su uvek sa sadašnjeg profila, a uslovi vozila iz sačuvane simulacije. Zaduženost se zato računa ponovo, ne čita se iz `suitability`. Ništa se ne čuva i AI se ne poziva.
@@ -165,6 +199,7 @@ Platforma za simulaciju finansiranja imovine (vozila, nekretnine): lizing/kredit
   - `findProblem` (`explanation-text.ts`) odbija tekst sa brojem kog nema u činjenicama, bez broja iz „Na šta da pazite“, sa pogrešnom valutom ili pismom, ijekavicom ili zaključkom suprotnim od našeg. Izuzetak su uslovne rečenice.
   - Modeli: `GROQ_MODEL`, pa `GROQ_FALLBACK_MODEL`, pa gotov tekst. Zato je `GROQ_MAX_RETRIES` 0. Besplatni limit je po modelu: 100 zahteva dnevno i 8.000 tokena u minuti (`MAX_TOKENS` se računa unapred). `qwen` je izbačen, jer je prepričavanjem menjao smisao.
   - `GET /simulations/:id/explanation` nikad ne zove LLM. `POST` na istu adresu (5/min po korisniku) i `export-ai-pdf` (10/min) ga zovu samo ako tekst nije sačuvan u `simulation_results.aiAnalysis`. Čuva se samo tekst LLM-a, a gotov tekst se pravi svaki put.
+  - Mesečni broj po korisniku je `AI_EXPLANATIONS_PER_MONTH` (podrazumevano 5, 0 isključuje AI), a broji se u `ai_usage` samo preko `AiQuotaService`. Mesto se zauzima pre poziva LLM-a i vraća ako tekst nije napisan ili sačuvan. Posle toga korisnik dobija gotov tekst, i na strani i u PDF-u. Odgovor nosi `quota`. Sačuvan tekst se ne broji ponovo. Nova radnja koja zove LLM za korisnika koristi isti servis.
   - Prikaz je `ExplanationSection` („Šta ovo znači za vas“) u `features/simulation-details`, samo za sačuvanu simulaciju. AI se poziva dugmetom, ne pri otvaranju strane.
 - Logovanje: ne loguje se ceo objekat greške. Koristi se `describeError` (`common/logging`), koji daje ime, kod i poruku, bez `parameters` i `detail` (tamo su heš lozinke i email). Na frontendu nema debug `console.log`, i ne loguje se `AxiosError` sa telom zahteva.
 - Baza i migracije (3A):

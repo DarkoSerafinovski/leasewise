@@ -27,7 +27,7 @@ interface KindFields {
   sorts: { value: string; label: string }[];
 }
 
-const FIELDS: Record<UserRole, KindFields> = {
+const FIELDS: Partial<Record<UserRole, KindFields>> = {
   individual: {
     texts: [
       ["first_name", "Ime"],
@@ -94,6 +94,8 @@ export function UserFilters({ filters, onChange }: UserFiltersProps) {
             all: "Svi",
             individual: "Fizička lica",
             business: "Firme",
+            partner: "Partneri",
+            salon: "Saloni",
           }}
           value={filters.role ?? "all"}
           // Filteri jedne vrste ne važe za drugu, pa se brišu.

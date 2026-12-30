@@ -6,6 +6,7 @@ import { authService } from "@/services/authService";
 import axios from "axios";
 import { LoginFormData } from "../types/login";
 import { getReturnPath } from "@/lib/return-path";
+import { getHomePath } from "@/lib/roles";
 
 export function useLoginForm() {
   const [isLoading, setIsLoading] = useState(false);
@@ -38,7 +39,7 @@ export function useLoginForm() {
       router.push(
         response.user.role === "admin"
           ? "/admin"
-          : (getReturnPath() ?? "/dashboard"),
+          : (getReturnPath() ?? getHomePath(response.user.role)),
       );
     } catch (err) {
       if (axios.isAxiosError(err)) {
