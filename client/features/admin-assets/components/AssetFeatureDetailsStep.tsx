@@ -83,7 +83,7 @@ export const AssetFeaturesStep: React.FC<AssetFeaturesStepProps> = ({
 
       <div className="space-y-4">
         {assetFeatures.length === 0 ? (
-          <div className="border-2 border-border p-6">
+          <div className="bg-card p-6">
             <p className="font-semibold">Nema dodatih karakteristika.</p>
             <p className="mt-1 text-subtle">
               Kliknite na dugme iznad da dodate prvu.

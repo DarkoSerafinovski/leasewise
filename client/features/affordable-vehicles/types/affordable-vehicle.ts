@@ -17,7 +17,10 @@ export interface Budget {
 }
 
 export type AffordabilityStatus =
-  "self_funded" | "with_contribution" | "cash_only" | "out_of_reach";
+  | "self_funded"
+  | "with_contribution"
+  | "cash_only"
+  | "out_of_reach";
 
 export interface AffordablePlan {
   productId: string;
@@ -40,6 +43,11 @@ export interface AffordableVehicle extends SimilarVehicle {
   hasKasko: boolean;
   /** Servisi i osiguranje. */
   holdingMonthly: number;
+  /** 0 i kada servisi nisu uneti u katalog. */
+  maintenanceMonthly: number;
+  insuranceMonthly: number;
+  /** Okvirno, uz 1.000 km mesečno; ne ulazi u `monthlyFromPocket`. */
+  fuelMonthly: number;
   monthlyFromPocket: number | null;
   plan: AffordablePlan | null;
   /** Dovoljno je jedno od dva; `null` kada to samo po sebi ne pomaže. */

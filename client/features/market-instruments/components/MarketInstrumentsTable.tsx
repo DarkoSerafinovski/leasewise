@@ -50,7 +50,7 @@ export default function MarketInstrumentsTable({
         </thead>
         <tbody>
           {instruments.map((item) => (
-            <tr key={item.id} className="border-b border-border">
+            <tr key={item.id} className="border-b border-border hover:bg-muted">
               <td className={CELL}>
                 <button
                   type="button"

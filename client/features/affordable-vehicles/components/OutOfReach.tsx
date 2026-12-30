@@ -1,7 +1,11 @@
+import { useState } from "react";
 import Link from "next/link";
 import { formatEuros } from "@/features/vehicle-calculator/format";
 import type { AffordableVehicle } from "../types/affordable-vehicle";
 import styles from "../page/affordable.module.css";
+
+/** Server ih ređa od najbližeg, pa su na početku ona koja su skoro moguća. */
+const SHOWN_VEHICLES = 10;
 
 function describeMissing({
   missing,
@@ -24,6 +28,8 @@ function describeMissing({
 
 /** Bez crteža: ovde je bitno samo koliko nedostaje. */
 export function OutOfReach({ vehicles }: { vehicles: AffordableVehicle[] }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const shown = isOpen ? vehicles : vehicles.slice(0, SHOWN_VEHICLES);
   return (
     <section className={styles.group}>
       <h2>
@@ -33,7 +39,7 @@ export function OutOfReach({ vehicles }: { vehicles: AffordableVehicle[] }) {
         Koliko vam nedostaje za svako od njih. Dovoljno je jedno od dva.
       </p>
       <ul className={styles.missing}>
-        {vehicles.map((item) => (
+        {shown.map((item) => (
           <li key={item.id}>
             <Link href={`/assets/${item.id}`} prefetch={false}>
               {item.vehicle.make} {item.vehicle.model}
@@ -43,6 +49,15 @@ export function OutOfReach({ vehicles }: { vehicles: AffordableVehicle[] }) {
           </li>
         ))}
       </ul>
+      {shown.length < vehicles.length && (
+        <button
+          type="button"
+          className={styles.more}
+          onClick={() => setIsOpen(true)}
+        >
+          Prikažite svih {vehicles.length}
+        </button>
+      )}
     </section>
   );
 }

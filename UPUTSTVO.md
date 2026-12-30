@@ -216,7 +216,7 @@ Ništa što gost unese se ne čuva.
 
 Bočni meni ima ove strane, a uz njih su **Vozila** i **Simulacije** u gornjoj traci:
 
-- **Pregled** (`/dashboard`): poslednja simulacija, zaduženost, aktivan portfolio, dokumenti i poređenje svih simulacija sa kešom.
+- **Pregled** (`/dashboard`): poslednjih šest simulacija kao vozila koja birate. Za izabrano vidite razliku prema kešu i koliko vam od prihoda ostaje posle rate. Ispod su aktivan portfolio i dokumenti.
 - **Moj plan** (`/dashboard/plan`): bira se sačuvana simulacija ili „Bez novog vozila“. Dobijate korake sa datumima i računicu šta bi bilo kada biste posle poslednje rate nastavili da ulažete isti iznos.
 - **Moje finansiranje** (`/dashboard/finansiranje`): unesite kredit koji već otplaćujete. Probajte 10.000 € duga, 48 rata i kamatu 14%, pa isto sa kamatom od 8%. U prvom slučaju bi trebalo da vidite povoljniju ponudu, a u drugom ne, jer je naša najpovoljnija ponuda skuplja. Predlog se daje tek od 200 € uštede posle naknade i obrade.
 - **Moji upiti** (`/dashboard/upiti`): upiti poslati kućama. Upit možete da povučete, i tada se vaši podaci brišu iz njega.
@@ -263,6 +263,7 @@ Otvara se na istom mestu kao partner, samo izaberete auto-salon i upišete naziv
 
 | Strana | Čemu služi | Na šta utiče |
 |---|---|---|
+| Pregled | Poslednjih 30 dana, dokumenti koji čekaju i trenutne kamate | Samo prikaz i prečice |
 | Korisnici | Pregled i isključivanje naloga | Isključen nalog se odmah odjavljuje |
 | Partneri | Nalozi kuća i salona | Pozivnice i pristup |
 | Dokumenti na čekanju | Odobravanje dokumenata | Oznaka „Prihod potvrđen dokumentom“ |

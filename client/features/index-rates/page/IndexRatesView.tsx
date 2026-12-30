@@ -33,13 +33,15 @@ export default function IndexRatesView() {
       getName={(item) => item.name}
       renderDetails={(item) => (
         <>
-          <strong className="text-foreground">
-            {formatRate(item.current_value)}
-          </strong>
-          , izmenjeno {formatDate(item.last_updated)}
+          Izmenjeno {formatDate(item.last_updated)}
           {item.source_period &&
             `, prosek ECB-a za ${item.source_period.split("-").reverse().join("/")}`}
         </>
+      )}
+      renderAside={(item) => (
+        <strong className="text-3xl leading-none font-extrabold tracking-tight tabular-nums">
+          {formatRate(item.current_value)}
+        </strong>
       )}
       renderFields={(item) => (
         <>

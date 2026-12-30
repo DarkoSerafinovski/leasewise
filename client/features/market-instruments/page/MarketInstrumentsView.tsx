@@ -6,6 +6,7 @@ import { UserRole, useAuth } from "@/context/AuthContext";
 import {
   AdminPage,
   EmptyBlock,
+  FilterPanel,
   LoadingBlock,
 } from "@/features/admin/components/admin-ui";
 import { useInvestments } from "../hooks/useInvestments";
@@ -171,33 +172,35 @@ export default function MarketInstrumentsView() {
         )
       }
     >
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Input
-          label="Pretraga"
-          type="search"
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(1);
-          }}
-          placeholder="Oznaka ili naziv"
-        />
-        <Select
-          label="Klasa"
-          value={assetClass}
-          onChange={(e) => {
-            setAssetClass(e.target.value);
-            setPage(1);
-          }}
-          options={[
-            { value: "", label: "Sve" },
-            ...Object.entries(ASSET_CLASS_LABELS).map(([value, label]) => ({
-              value,
-              label,
-            })),
-          ]}
-        />
-      </div>
+      <FilterPanel>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Input
+            label="Pretraga"
+            type="search"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Oznaka ili naziv"
+          />
+          <Select
+            label="Klasa"
+            value={assetClass}
+            onChange={(e) => {
+              setAssetClass(e.target.value);
+              setPage(1);
+            }}
+            options={[
+              { value: "", label: "Sve" },
+              ...Object.entries(ASSET_CLASS_LABELS).map(([value, label]) => ({
+                value,
+                label,
+              })),
+            ]}
+          />
+        </div>
+      </FilterPanel>
 
       {loading && instruments.length === 0 && <LoadingBlock />}
       {!loading && !error && visibleInstruments.length === 0 && (

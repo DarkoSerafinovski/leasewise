@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/Button";
+import { Panel } from "@/components/ui/Panel";
 import { Input } from "@/components/ui/Input";
 import {
   useChangePassword,
@@ -128,9 +129,8 @@ interface PasswordSectionProps {
 export function PasswordSection({ email, hasPassword }: PasswordSectionProps) {
   const [isOpen, setIsOpen] = useState(false);
   return (
-    <section id="lozinka" className="scroll-mt-24">
-      <h2 className="text-2xl font-extrabold tracking-tight">Lozinka</h2>
-      <p className="mt-1 mb-4 max-w-[60ch] text-subtle">
+    <Panel id="lozinka" title="Lozinka" className="lg:col-span-2">
+      <p className="mt-2 mb-5 max-w-[60ch] text-subtle">
         {hasPassword
           ? "Posle promene se prijavljujete ponovo, na svim uređajima."
           : "Prijavljujete se preko Google-a. Ako želite i lozinku, postavite je preko linka na email."}
@@ -144,6 +144,6 @@ export function PasswordSection({ email, hasPassword }: PasswordSectionProps) {
           Promenite lozinku
         </Button>
       )}
-    </section>
+    </Panel>
   );
 }

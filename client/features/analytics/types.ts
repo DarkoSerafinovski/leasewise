@@ -1,3 +1,4 @@
+import type { CarBody } from "@/components/public/Car";
 import type { ProductType } from "@/features/product-details/types/product-details-types";
 
 export type PeriodDays = "30" | "91" | "364";
@@ -52,7 +53,12 @@ export interface AdminAnalytics {
   steps: Step[];
   selfFunding: number;
   timeline: TimelineBar[];
-  vehicles: { id: string; name: string; simulations: number }[];
+  vehicles: {
+    id: string;
+    name: string;
+    bodyType: CarBody;
+    simulations: number;
+  }[];
   demand: Demand;
   partners: {
     id: string;

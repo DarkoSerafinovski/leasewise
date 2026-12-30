@@ -12,9 +12,9 @@ export function ConfirmEmailNote() {
   if (!profile || profile.email_confirmed_at) return null;
 
   return (
-    <section className="flex flex-wrap items-center justify-between gap-4 border-2 border-warning p-5">
+    <section className="flex flex-wrap items-center justify-between gap-4 bg-warning-soft px-5 py-4 sm:px-9">
       <div className="max-w-prose">
-        <h2 className="text-xl font-extrabold tracking-tight">
+        <h2 className="text-lg font-extrabold tracking-tight">
           Potvrdite email adresu
         </h2>
         <p className="text-subtle [overflow-wrap:anywhere]">
@@ -30,7 +30,7 @@ export function ConfirmEmailNote() {
             : message}
         </p>
       </div>
-      <Button onClick={() => mutate()} disabled={isPending}>
+      <Button variant="outline" onClick={() => mutate()} disabled={isPending}>
         {isPending ? "Slanje..." : message ? "Pošalji ponovo" : "Pošalji link"}
       </Button>
     </section>

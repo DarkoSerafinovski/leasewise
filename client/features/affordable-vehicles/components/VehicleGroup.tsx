@@ -5,6 +5,7 @@ import { PRODUCT_TYPES } from "@/features/financial-products/components/Financia
 import { formatEuros } from "@/features/vehicle-calculator/format";
 import { formatPercent } from "@/lib/format";
 import type { AffordableVehicle } from "../types/affordable-vehicle";
+import { MonthlyCost } from "./MonthlyCost";
 import styles from "../page/affordable.module.css";
 
 /** Izabrana ponuda sa već popunjenim učešćem i rokom, ili samo vozilo. */
@@ -20,27 +21,17 @@ export function getVehicleHref(
   return `/assets/${id}/financing/${plan.productId}?${terms}`;
 }
 
-function getFacts({
+/** Na šta odlazi ušteđevina. */
+function getSavingsUse({
   plan,
-  holdingMonthly,
-  hasKasko,
   total_price,
 }: AffordableVehicle): Array<[label: string, value: string]> {
-  const holding: [string, string] = [
-    hasKasko ? "Servisi i osiguranje" : "Servisi i osiguranje, bez kaska",
-    formatEuros(holdingMonthly),
-  ];
-  if (!plan) return [["Plaćate odmah", formatEuros(total_price)], holding];
+  if (!plan) return [["Plaćate odmah, ceo auto", formatEuros(total_price)]];
   return [
     [
-      "Rata",
-      plan.contribution === 0
-        ? `${formatEuros(plan.monthlyPayment)}, plaća uloženi novac`
-        : `${formatEuros(plan.monthlyPayment)}, od toga vi ${formatEuros(plan.contribution)}`,
-    ],
-    holding,
-    [
-      `Odmah, uz učešće ${formatPercent(plan.downPaymentPct)}`,
+      plan.downPaymentPct > 0
+        ? `Plaćate odmah, učešće ${formatPercent(plan.downPaymentPct)} i obradu`
+        : "Plaćate odmah, samo obradu",
       formatEuros(plan.upfront),
     ],
     ["Ulažete", formatEuros(plan.invested)],
@@ -66,7 +57,7 @@ export function VehicleGroup({
       <p className={styles.groupText}>{description}</p>
       <ul className={styles.cards}>
         {vehicles.map((item) => {
-          const { id, vehicle, plan, total_price, monthlyFromPocket } = item;
+          const { id, vehicle, plan, total_price } = item;
           return (
             <li key={id}>
               <Link
@@ -80,12 +71,12 @@ export function VehicleGroup({
                     {vehicle.make} {vehicle.model}
                   </h3>
                   <p className={styles.soft}>{formatEuros(total_price)}</p>
-                  <p className={styles.pocket}>
-                    <strong>{formatEuros(monthlyFromPocket ?? 0)}</strong>{" "}
-                    mesečno iz džepa
-                  </p>
+                  <div className={styles.pocket}>
+                    <MonthlyCost item={item} />
+                  </div>
+                  <h4>Iz ušteđevine</h4>
                   <dl className={styles.facts}>
-                    {getFacts(item).map(([label, value]) => (
+                    {getSavingsUse(item).map(([label, value]) => (
                       <div key={label}>
                         <dt>{label}</dt>
                         <dd>{value}</dd>

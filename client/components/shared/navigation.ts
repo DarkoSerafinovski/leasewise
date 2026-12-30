@@ -7,7 +7,10 @@ import {
   Gauge,
   Tags,
   Wrench,
+  TrendingDown,
   TrendingUp,
+  Percent,
+  FileClock,
   PlusCircle,
   Landmark,
   Megaphone,
@@ -35,71 +38,71 @@ export interface NavigationLink {
 
 type Role = `${UserRole}` | undefined;
 
-const ADMIN_LINKS: NavigationLink[] = [
-  { name: "Pregled", href: "/admin", icon: LayoutDashboard },
-  { name: "Statistika", href: "/admin/statistika", icon: ChartColumn },
+export interface NavigationGroup {
+  title?: string;
+  links: NavigationLink[];
+}
 
-  { name: "Korisnici", href: "/admin/users", icon: Users },
-  { name: "Partneri", href: "/admin/partneri", icon: Handshake },
+const ADMIN_GROUPS: NavigationGroup[] = [
   {
-    name: "Dokumenti na čekanju",
-    href: "/admin/pending-documents",
-    icon: FileText,
+    links: [
+      { name: "Pregled", href: "/admin", icon: LayoutDashboard },
+      { name: "Statistika", href: "/admin/statistika", icon: ChartColumn },
+    ],
   },
   {
-    name: "Vrste dokumenata",
-    href: "/admin/documents",
-    icon: FileText,
+    title: "Nalozi i dokumenti",
+    links: [
+      { name: "Korisnici", href: "/admin/users", icon: Users },
+      { name: "Partneri", href: "/admin/partneri", icon: Handshake },
+      {
+        name: "Dokumenti na čekanju",
+        href: "/admin/pending-documents",
+        icon: FileClock,
+      },
+      {
+        name: "Vrste dokumenata",
+        href: "/admin/documents",
+        icon: FileText,
+      },
+    ],
   },
   {
-    name: "Nivoi rizika",
-    href: "/admin/levels",
-    icon: Gauge,
+    title: "Vozila",
+    links: [
+      { name: "Novo vozilo", href: "/admin/assets", icon: PlusCircle },
+      { name: "Oprema vozila", href: "/admin/features", icon: Tags },
+      { name: "Vrste održavanja", href: "/admin/maintenances", icon: Wrench },
+      { name: "Pad vrednosti", href: "/admin/market", icon: TrendingDown },
+    ],
   },
   {
-    name: "Oprema vozila",
-    href: "/admin/features",
-    icon: Tags,
+    title: "Finansiranje",
+    links: [
+      {
+        name: "Finansijski proizvodi",
+        href: "/admin/financial-products",
+        icon: WalletCards,
+      },
+      { name: "Provajderi", href: "/admin/providers", icon: Landmark },
+      { name: "Referentne stope", href: "/admin/index-rates", icon: Percent },
+    ],
   },
   {
-    name: "Vrste održavanja",
-    href: "/admin/maintenances",
-    icon: Wrench,
-  },
-  {
-    name: "Pad vrednosti",
-    href: "/admin/market",
-    icon: TrendingUp,
-  },
-  {
-    name: "Novo vozilo",
-    href: "/admin/assets",
-    icon: PlusCircle,
-  },
-  {
-    name: "Finansijski proizvodi",
-    href: "/admin/financial-products",
-    icon: WalletCards,
-  },
-  {
-    name: "Referentne stope",
-    href: "/admin/index-rates",
-    icon: TrendingUp,
-  },
-  {
-    name: "Provajderi",
-    href: "/admin/providers",
-    icon: Landmark,
-  },
-  {
-    name: "Tržišni instrumenti",
-    href: "/admin/investments",
-    icon: TrendingUp,
-  },
-  {
-    name: "Tržišne korelacije",
-    href: "/admin/correlations",
-    icon: GitCompare,
+    title: "Ulaganja",
+    links: [
+      { name: "Nivoi rizika", href: "/admin/levels", icon: Gauge },
+      {
+        name: "Tržišni instrumenti",
+        href: "/admin/investments",
+        icon: TrendingUp,
+      },
+      {
+        name: "Tržišne korelacije",
+        href: "/admin/correlations",
+        icon: GitCompare,
+      },
+    ],
   },
 ];
 
@@ -166,9 +169,9 @@ export const isPartnerPage = (pathname: string) => pathname.startsWith("/p/");
 export const hasSidebar = (pathname: string) =>
   /^\/(dashboard|admin|partner)(\/|$)/.test(pathname);
 
-/** Linkovi bočnog menija (fizička i pravna lica imaju isti meni). */
-export function getSidebarLinks(role: Role): NavigationLink[] {
-  if (role === "admin") return ADMIN_LINKS;
-  if (role === "salon") return SALON_LINKS;
-  return role === "partner" ? PARTNER_LINKS : CLIENT_LINKS;
+/** Bočni meni (fizička i pravna lica imaju isti); samo je administratorski podeljen. */
+export function getSidebarGroups(role: Role): NavigationGroup[] {
+  if (role === "admin") return ADMIN_GROUPS;
+  if (role === "salon") return [{ links: SALON_LINKS }];
+  return [{ links: role === "partner" ? PARTNER_LINKS : CLIENT_LINKS }];
 }

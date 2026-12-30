@@ -1,11 +1,22 @@
 "use client";
 
 import { useState } from "react";
+import {
+  Building2,
+  Landmark,
+  Store,
+  User,
+  type LucideIcon,
+} from "lucide-react";
 import { Pagination } from "@/components/ui/Pagination";
 import {
   AdminPage,
   EmptyBlock,
+  FilterPanel,
   LoadingBlock,
+  Row,
+  RowIcon,
+  Rows,
   TextButton,
 } from "@/features/admin/components/admin-ui";
 import { roleLabel } from "@/features/admin/role-label";
@@ -14,30 +25,42 @@ import { formatDate } from "@/lib/format";
 import { UserDetailsModal } from "../components/UserDetailsModal";
 import { DEFAULT_FILTERS, UserFilters } from "../components/UserFilters";
 import { useUserList } from "../hooks/useUsers";
-import type { User } from "../types/Users";
+import type { User as UserAccount } from "../types/Users";
 import { userName } from "../user-name";
 
-function UserRow({ user, onOpen }: { user: User; onOpen: () => void }) {
+const ROLE_ICONS: Record<string, LucideIcon> = {
+  individual: User,
+  business: Building2,
+  partner: Landmark,
+  salon: Store,
+};
+
+function UserRow({ user, onOpen }: { user: UserAccount; onOpen: () => void }) {
   const name = userName(user);
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1 border-b border-border py-3">
-      <div className="min-w-0">
-        <h2 className="text-lg leading-snug font-bold [overflow-wrap:anywhere]">
-          {name}
-        </h2>
-        <p className="text-subtle [overflow-wrap:anywhere]">
+    <Row
+      title={name}
+      leading={<RowIcon icon={ROLE_ICONS[user.role] ?? User} />}
+      details={
+        <>
           {roleLabel(user.role)}
-          {name !== user.email && `, ${user.email}`}, od{" "}
-          {formatDate(user.created_at)}
+          {name !== user.email && `, ${user.email}`}
+        </>
+      }
+      aside={
+        <p className="text-subtle sm:text-right">
+          Od {formatDate(user.created_at)}
           {!user.isActive && (
-            <strong className="text-danger"> Isključen</strong>
+            <strong className="block text-danger">Isključen</strong>
           )}
         </p>
-      </div>
-      <TextButton onClick={onOpen} label={`Otvorite: ${name}`}>
-        Otvorite
-      </TextButton>
-    </li>
+      }
+      actions={
+        <TextButton onClick={onOpen} label={`Otvorite: ${name}`}>
+          Otvorite
+        </TextButton>
+      }
+    />
   );
 }
 
@@ -53,7 +76,9 @@ export default function UsersView() {
         error && getApiErrorMessage(error, "Korisnike nije moguće učitati.")
       }
     >
-      <UserFilters filters={filters} onChange={setFilters} />
+      <FilterPanel>
+        <UserFilters filters={filters} onChange={setFilters} />
+      </FilterPanel>
 
       {isPending && <LoadingBlock />}
       {data && (
@@ -64,7 +89,7 @@ export default function UsersView() {
           {data.data.length === 0 ? (
             <EmptyBlock>Nijedan korisnik ne odgovara filterima.</EmptyBlock>
           ) : (
-            <ul className="border-t-2 border-foreground">
+            <Rows>
               {data.data.map((user) => (
                 <UserRow
                   key={user.id}
@@ -72,7 +97,7 @@ export default function UsersView() {
                   onOpen={() => setOpenId(user.id)}
                 />
               ))}
-            </ul>
+            </Rows>
           )}
           <Pagination
             currentPage={data.meta.page}

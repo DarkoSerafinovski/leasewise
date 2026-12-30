@@ -5,6 +5,7 @@ import {
   type PageEvent,
 } from 'src/common/entities/daily-count.entity';
 import type { ProductType } from 'src/common/entities/financial-product.entity';
+import type { BodyType } from 'src/common/entities/vehicles.entity';
 import { DataSource } from 'typeorm';
 import { TIME_ZONE, type DayCount, type DayRange } from './period';
 
@@ -131,12 +132,20 @@ export class AnalyticsQueries {
   }
 
   topVehicles({ from, to }: DayRange, limit: number) {
-    return this.query<{ id: string; name: string; simulations: number }>(
-      `SELECT a.id, a.name, COUNT(*)::int AS simulations
-       FROM simulations s JOIN assets a ON a.id = s.asset_id
+    return this.query<{
+      id: string;
+      name: string;
+      bodyType: BodyType;
+      simulations: number;
+    }>(
+      `SELECT a.id, a.name, v.body_type AS "bodyType",
+         COUNT(*)::int AS simulations
+       FROM simulations s
+         JOIN assets a ON a.id = s.asset_id
+         JOIN vehicles v ON v.asset_id = a.id
        WHERE a.asset_type = 'vehicle'
          AND ${SIMULATION_DAY} BETWEEN $1 AND $2
-       GROUP BY a.id, a.name
+       GROUP BY a.id, a.name, v.body_type
        ORDER BY simulations DESC, a.name LIMIT $3`,
       [from, to, limit],
     );

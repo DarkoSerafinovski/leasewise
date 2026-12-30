@@ -21,25 +21,37 @@ export function BudgetForm({
 
   return (
     <div className={styles.form}>
+      <div>
+        <RangeField
+          label="Koliko imate ušteđeno?"
+          value={budget.savings}
+          display={formatEuros(budget.savings)}
+          min={0}
+          {...SAVINGS_LIMITS}
+          onChange={(savings) => set({ savings })}
+        />
+        <p className={styles.hint}>
+          Deo ide na učešće, a ostatak ulažete, pa vam taj novac pomaže da
+          plaćate rate.
+        </p>
+      </div>
+      <div>
+        <RangeField
+          label="Koliko mesečno možete da date?"
+          value={budget.monthlyBudget}
+          display={formatEuros(budget.monthlyBudget)}
+          min={0}
+          max={1_500}
+          step={10}
+          onChange={(monthlyBudget) => set({ monthlyBudget })}
+        />
+        <p className={styles.hint}>
+          Iz plate, za ratu, servise i osiguranje zajedno. Gorivo plaćate preko
+          toga.
+        </p>
+      </div>
       <RangeField
-        label="Imate ušteđeno"
-        value={budget.savings}
-        display={formatEuros(budget.savings)}
-        min={0}
-        {...SAVINGS_LIMITS}
-        onChange={(savings) => set({ savings })}
-      />
-      <RangeField
-        label="Mesečno za auto, bez goriva"
-        value={budget.monthlyBudget}
-        display={formatEuros(budget.monthlyBudget)}
-        min={0}
-        max={1_500}
-        step={10}
-        onChange={(monthlyBudget) => set({ monthlyBudget })}
-      />
-      <RangeField
-        label="Rok otplate"
+        label="Koliko dugo otplaćujete?"
         value={budget.months}
         display={formatMonths(budget.months)}
         min={12}
@@ -49,7 +61,7 @@ export function BudgetForm({
       />
       <div>
         <RangeField
-          label="Prinos na uloženi novac"
+          label="Koliko ulaganje donosi godišnje?"
           value={budget.annualReturnPct}
           display={formatPercent(budget.annualReturnPct)}
           min={0}

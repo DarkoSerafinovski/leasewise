@@ -23,7 +23,7 @@ function PageSection({ page }: { page: PartnerAnalytics["page"] }) {
       lead="Strana koju delite linkom i QR kodom. Vaše sopstvene posete se ne broje dok ste prijavljeni."
     >
       {!page.isPublished && (
-        <p className="border-2 border-foreground p-5 text-lg">
+        <p className="bg-accent p-5 text-lg">
           Strana nije objavljena, pa je kupci ne vide.{" "}
           <Link href="/partner/strana" className={LINK}>
             Uredite je i objavite

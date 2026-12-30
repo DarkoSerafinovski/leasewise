@@ -4,6 +4,7 @@ import {
   AdminPage,
   EmptyBlock,
   LoadingBlock,
+  Rows,
 } from "@/features/admin/components/admin-ui";
 import { roleLabel } from "@/features/admin/role-label";
 import { DocumentFileButton } from "@/features/documents/components/DocumentFileButton";
@@ -16,7 +17,7 @@ import { formatDate } from "@/lib/format";
 function PendingRow({ document }: { document: PendingDocument }) {
   const { type, user } = document;
   return (
-    <li className="grid items-start gap-x-8 gap-y-4 border-b border-border py-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <li className="grid items-start gap-x-8 gap-y-4 bg-muted px-5 py-6 sm:px-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="min-w-0">
         <h2 className="text-xl leading-snug font-bold">{type.name}</h2>
         <p className="[overflow-wrap:anywhere]">
@@ -68,11 +69,11 @@ export default function PendingDocumentsView() {
         <EmptyBlock>Nijedan dokument ne čeka proveru.</EmptyBlock>
       )}
       {data && data.length > 0 && (
-        <ul className="border-t-2 border-foreground">
+        <Rows>
           {data.map((document) => (
             <PendingRow key={document.id} document={document} />
           ))}
-        </ul>
+        </Rows>
       )}
     </AdminPage>
   );

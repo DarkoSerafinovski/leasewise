@@ -32,7 +32,7 @@ export function ConditionsSection({
   ];
 
   return (
-    <div className="border-t-2 border-foreground pt-5 space-y-5">
+    <div className="space-y-5 bg-muted px-5 py-6 sm:px-9 sm:py-8">
       <div>
         <h2 className="text-2xl font-extrabold tracking-tight">
           Uslovi finansiranja

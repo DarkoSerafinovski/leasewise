@@ -1,24 +1,28 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { ConfirmEmailNote } from "@/features/account-links/components/ConfirmEmailNote";
 import { RiskProfileNote } from "@/features/investments-portfolio/components/RiskProfileNote";
 import { NotificationNote } from "@/features/financing/components/NotificationNote";
-import { AccountFacts } from "../components/AccountFacts";
-import {
-  FirstSimulation,
-  LatestSimulation,
-} from "../components/LatestSimulation";
-import { SimulationsVsCash } from "../components/SimulationsVsCash";
+import { BudgetPanel } from "../components/BudgetPanel";
+import { FirstSimulation } from "../components/FirstSimulation";
+import { NextSteps } from "../components/NextSteps";
+import { PortfolioPanel } from "../components/PortfolioPanel";
+import { SimulationStage } from "../components/SimulationStage";
+import styles from "../components/dashboard.module.css";
 import { useDashboardData } from "../hooks/useDashboardData";
+import { activePortfolio } from "../utils/dashboard-metrics";
 
-/** Prva strana posle prijave: poslednja simulacija, stanje naloga i poređenje. */
+/** Prva strana posle prijave. Izabrano vozilo menja i scenu i račun ispod nje. */
 export default function DashboardView() {
   const { user } = useAuth();
   const { simulations, ...account } = useDashboardData();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const items = simulations.data?.data ?? [];
+  const selected = items.find(({ id }) => id === selectedId) ?? items[0];
 
   const error =
     simulations.error ??
@@ -28,9 +32,9 @@ export default function DashboardView() {
     account.documentTypes.error;
 
   return (
-    <div className="space-y-10 text-foreground">
+    <div className="space-y-8 text-foreground">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">
+        <h1 className="text-3xl font-extrabold tracking-tight text-balance sm:text-4xl">
           {user?.name ? `Zdravo, ${user.name}` : "Vaš pregled"}
         </h1>
         {items.length > 0 && (
@@ -52,25 +56,37 @@ export default function DashboardView() {
       <NotificationNote />
 
       {simulations.isPending && (
-        <div className="min-h-72 animate-pulse bg-muted motion-reduce:animate-none" />
+        <div className="min-h-96 animate-pulse bg-muted motion-reduce:animate-none" />
       )}
       {simulations.data &&
-        (items.length > 0 ? (
-          <LatestSimulation simulation={items[0]} />
+        (selected ? (
+          <SimulationStage
+            simulations={items}
+            selected={selected}
+            onSelect={setSelectedId}
+            total={simulations.data.meta.total}
+          />
         ) : (
           <FirstSimulation />
         ))}
 
-      <ConfirmEmailNote />
-      <RiskProfileNote onlyRenewal />
-      <AccountFacts {...account} />
+      <div className={styles.panels}>
+        {account.profile.data && (
+          <BudgetPanel profile={account.profile.data} simulation={selected} />
+        )}
+        {account.portfolios.data && (
+          <PortfolioPanel
+            portfolio={activePortfolio(account.portfolios.data)}
+          />
+        )}
+      </div>
 
-      {items.length > 1 && (
-        <SimulationsVsCash
-          simulations={items}
-          total={simulations.data?.meta.total ?? items.length}
-        />
-      )}
+      <RiskProfileNote onlyRenewal />
+      <ConfirmEmailNote />
+      <NextSteps
+        documents={account.documents.data}
+        documentTypes={account.documentTypes.data}
+      />
     </div>
   );
 }

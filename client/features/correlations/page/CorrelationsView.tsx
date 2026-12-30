@@ -5,6 +5,12 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Pagination } from "@/components/ui/Pagination";
 import { UserRole, useAuth } from "@/context/AuthContext";
+import {
+  AdminPage,
+  EmptyBlock,
+  LoadingBlock,
+  Rows,
+} from "@/features/admin/components/admin-ui";
 import { useInvestments } from "@/features/market-instruments/hooks/useInvestments";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { CorrelationFilters } from "../components/CorrelationFilters";
@@ -97,36 +103,27 @@ export default function MarketCorrelationsView() {
   const failure = error ?? removeCorrelation.error;
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-4xl leading-none font-extrabold tracking-tight sm:text-5xl">
-            Tržišne korelacije
-          </h1>
-          <p className="mt-3 max-w-2xl text-lg text-subtle">
-            Koliko se dva instrumenta kreću zajedno: 1 znači isto, 0 nepovezano,
-            a -1 suprotno. Izaberite dva instrumenta da vidite njihov odnos.
-          </p>
-        </div>
-        {isAdmin && (
-          <Button onClick={() => openModal(null)}>Dodaj korelaciju</Button>
-        )}
-      </div>
-
+    <AdminPage
+      title="Tržišne korelacije"
+      lead="Koliko se dva instrumenta kreću zajedno: 1 znači isto, 0 nepovezano, a -1 suprotno. Izaberite dva instrumenta da vidite njihov odnos."
+      error={
+        failure &&
+        getApiErrorMessage(failure, "Korelacije trenutno nisu dostupne.")
+      }
+      action={
+        isAdmin && (
+          <Button onClick={() => openModal(null)}>Nova korelacija</Button>
+        )
+      }
+    >
       <CorrelationFilters
         filters={filters}
         instruments={instruments}
         onChange={changeFilters}
       />
 
-      {failure && (
-        <p className="border-2 border-danger p-5 font-semibold text-danger">
-          {getApiErrorMessage(failure, "Korelacije trenutno nisu dostupne.")}
-        </p>
-      )}
-
       <div>
-        <div className="flex min-h-11 items-center justify-between gap-4 border-t-2 border-foreground pt-3">
+        <div className="flex min-h-11 items-center justify-between gap-4 pb-3">
           <p className="text-xl font-extrabold" aria-live="polite">
             {data && !error && formatPairs(data.total)}
           </p>
@@ -143,17 +140,13 @@ export default function MarketCorrelationsView() {
           )}
         </div>
 
-        {isPending && (
-          <div className="mt-3 h-96 animate-pulse bg-muted" aria-busy="true" />
-        )}
+        {isPending && <LoadingBlock />}
         {!error && data?.total === 0 && (
-          <p className="mt-3 border-2 border-border p-8 text-lg">
-            Za ovaj izbor nema upisane korelacije.
-          </p>
+          <EmptyBlock>Za ovaj izbor nema upisane korelacije.</EmptyBlock>
         )}
         {!error && data && data.total > 0 && (
           <>
-            <ul className={isPair ? "mt-3" : ""}>
+            <Rows>
               {data.data.map((item) => (
                 <CorrelationItem
                   key={item.id}
@@ -167,7 +160,7 @@ export default function MarketCorrelationsView() {
                   }}
                 />
               ))}
-            </ul>
+            </Rows>
             <Pagination
               currentPage={page}
               totalPages={data.lastPage}
@@ -207,6 +200,6 @@ export default function MarketCorrelationsView() {
         }}
         isLoading={removeCorrelation.isPending}
       />
-    </div>
+    </AdminPage>
   );
 }

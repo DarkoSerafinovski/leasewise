@@ -148,7 +148,7 @@ export function ProductEditForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-10 border-2 border-foreground p-5 sm:p-7"
+      className="space-y-10 bg-muted px-5 py-6 sm:px-9 sm:py-8"
     >
       <fieldset>
         <legend className={legendClassName}>Uslovi</legend>

@@ -65,7 +65,7 @@ export function EligibilitySection({
   const canAddMore = eligibility.length < ALL_ASSET_TYPES.length;
 
   return (
-    <div className="border-t-2 border-foreground pt-5 space-y-5">
+    <div className="space-y-5 bg-muted px-5 py-6 sm:px-9 sm:py-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-extrabold tracking-tight">
@@ -87,10 +87,8 @@ export function EligibilitySection({
       </div>
 
       {eligibility.length === 0 ? (
-        <div className="border-2 border-border p-6">
-          <p className="">
-            Nema pravila, pa se proizvod ne nudi ni za jedno vozilo.
-          </p>
+        <div className="bg-card p-6">
+          <p>Nema pravila, pa se proizvod ne nudi ni za jedno vozilo.</p>
         </div>
       ) : (
         <div className="space-y-4">
