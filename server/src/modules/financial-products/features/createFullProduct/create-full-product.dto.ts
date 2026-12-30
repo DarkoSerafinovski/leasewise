@@ -28,7 +28,7 @@ export class ProductConditionsDto {
 
   @IsUUID()
   @IsOptional()
-  index_rate_id?: string;
+  index_rate_id?: string | null;
 
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })

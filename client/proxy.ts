@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { canOpenPartnerPage, getHomePath, isClientRole } from "./lib/roles";
 
 /**
  * Next 16 `proxy` (bivši `middleware`): samo UX preusmeravanja po prisustvu
@@ -12,14 +13,15 @@ const GUEST_ONLY_ROUTES = ["/login", "/register"];
 // Samo admin.
 const ADMIN_PREFIXES = ["/admin"];
 
+// Zaposleni u banci, lizing kući ili auto-salonu.
+const PARTNER_PREFIXES = ["/partner"];
+
 // Klijenti (individual ili business). Stranice po ulozi ne postoje: razlike
 // između fizičkih i pravnih lica se prikazuju unutar istih stranica.
 const USER_PREFIXES = ["/dashboard", "/simulations"];
 
 // Svi ulogovani, bez obzira na ulogu.
 const SHARED_PROTECTED_PREFIXES = ["/assets"];
-
-const CLIENT_ROLES = new Set(["individual", "business"]);
 
 const matchesPrefix = (pathname: string, prefixes: string[]) =>
   prefixes.some(
@@ -35,8 +37,10 @@ export function proxy(request: NextRequest) {
   const isGuestRoute = GUEST_ONLY_ROUTES.includes(pathname);
   const isAdminRoute = matchesPrefix(pathname, ADMIN_PREFIXES);
   const isUserRoute = matchesPrefix(pathname, USER_PREFIXES);
+  const isPartnerRoute = matchesPrefix(pathname, PARTNER_PREFIXES);
   const isProtectedRoute =
     isAdminRoute ||
+    isPartnerRoute ||
     isUserRoute ||
     matchesPrefix(pathname, SHARED_PROTECTED_PREFIXES);
 
@@ -57,9 +61,12 @@ export function proxy(request: NextRequest) {
     if (isAdminRoute && userRole !== "admin") {
       return redirectToDefaultDashboard(userRole, request.url);
     }
+    if (isPartnerRoute && !canOpenPartnerPage(userRole, pathname)) {
+      return redirectToDefaultDashboard(userRole, request.url);
+    }
     // Bez `role` cookie-ja se ne preusmerava (inače /dashboard -> /dashboard
     // petlja); backend i dalje odbija zahteve bez prava.
-    if (isUserRoute && userRole && !CLIENT_ROLES.has(userRole)) {
+    if (isUserRoute && userRole && !isClientRole(userRole)) {
       return redirectToDefaultDashboard(userRole, request.url);
     }
   }
@@ -68,9 +75,7 @@ export function proxy(request: NextRequest) {
 }
 
 function redirectToDefaultDashboard(role: string | undefined, baseUrl: string) {
-  return NextResponse.redirect(
-    new URL(role === "admin" ? "/admin" : "/dashboard", baseUrl),
-  );
+  return NextResponse.redirect(new URL(getHomePath(role), baseUrl));
 }
 
 // Sve rute osim API-ja, Next statike/slika i fajlova sa ekstenzijom.

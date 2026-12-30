@@ -7,6 +7,7 @@ interface ConfirmModalProps {
   message?: string;
   /** Prikazuje se u prozoru, jer je ostatak strane tada prekriven. */
   error?: string | null;
+  confirmLabel?: string;
   onConfirm: () => void;
   onClose: () => void;
   isLoading?: boolean;
@@ -17,6 +18,7 @@ export function ConfirmModal({
   title = "Brisanje",
   message = "Da li ste sigurni da želite da obrišete ovu stavku? Ova akcija se ne može opozvati.",
   error,
+  confirmLabel = "Obrišite",
   onConfirm,
   onClose,
   isLoading = false,
@@ -38,7 +40,7 @@ export function ConfirmModal({
           onClick={onConfirm}
           isLoading={isLoading}
         >
-          Obrišite
+          {confirmLabel}
         </Button>
         <Button
           type="button"

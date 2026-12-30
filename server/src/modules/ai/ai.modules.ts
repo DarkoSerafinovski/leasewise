@@ -1,16 +1,23 @@
 import { Module } from '@nestjs/common';
-import { AiAnalysisController } from './features/ai-analysis/ai-analysis.controller';
-import { AiAnalysisHandler } from './features/ai-analysis/ai-analysis.service';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { AiUsage } from 'src/common/entities/ai-usage.entity';
+import { AiQuotaService } from './features/explanation/ai-quota.service';
 import { AiPdfExportHandler } from './features/aiPdfExport/ai-pdf-export.handler';
 import { AiPdfExportController } from './features/aiPdfExport/ai-pdf-export.controller';
 import { SimulationsModule } from '../simulations/simulations.module';
 import { PdfModule } from 'src/common/pdf/pdf.module';
-import { CachedAiAnalysisHandler } from './features/ai-analysis/cached-ai-analysis.handler';
+import { ExplanationWriter } from './features/explanation/explanation-writer';
+import { SimulationExplanationController } from './features/explanation/simulation-explanation.controller';
+import { SimulationExplanationHandler } from './features/explanation/simulation-explanation.handler';
 
 @Module({
-  imports: [SimulationsModule, PdfModule],
-  controllers: [AiAnalysisController, AiPdfExportController],
-  providers: [AiAnalysisHandler, CachedAiAnalysisHandler, AiPdfExportHandler],
-  exports: [AiAnalysisHandler],
+  imports: [TypeOrmModule.forFeature([AiUsage]), SimulationsModule, PdfModule],
+  controllers: [SimulationExplanationController, AiPdfExportController],
+  providers: [
+    AiQuotaService,
+    ExplanationWriter,
+    SimulationExplanationHandler,
+    AiPdfExportHandler,
+  ],
 })
 export class AiAnalysisModule {}

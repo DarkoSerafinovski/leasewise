@@ -7,6 +7,8 @@ export interface IndexRate {
   name: string;
   current_value: number | string;
   last_updated: string;
+  /** `GGGG-MM`, kada je preuzeta sa ECB-a; `null` kod ručnog unosa. */
+  source_period?: string | null;
 }
 
 export interface IndexRatePayload {

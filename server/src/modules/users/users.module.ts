@@ -55,6 +55,7 @@ import { BusinessProfile } from 'src/common/entities/business-profile.entity';
   exports: [
     TypeOrmModule,
     FindOneByEmailHandler,
+    GetUserByIdHandler,
     RegisterIndividualHandler,
     RegisterBusinessHandler,
   ],

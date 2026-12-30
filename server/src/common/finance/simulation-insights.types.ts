@@ -1,4 +1,5 @@
 import type { BusinessCase } from './business-case';
+import type { CrisisTest } from './crisis-test';
 import type { SuitabilityAssessment } from './suitability';
 import type { ScenarioKey, ScenarioTco } from './tco';
 import type { TaxSavings } from './tax-shield';
@@ -58,6 +59,7 @@ export interface SimulationInsights {
   suitability: SuitabilityAssessment;
   /** null za fizička lica. */
   businessCase: BusinessCase | null;
+  crisisTest: CrisisTest;
 }
 
 /**

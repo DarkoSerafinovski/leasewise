@@ -11,12 +11,17 @@ import { ProductEligibility } from 'src/common/entities/product-eligibility.enti
 import { TaxShieldRule } from 'src/common/entities/tax-shield-rule.entity';
 import { IndexRate } from 'src/common/entities/index-rate.entity';
 import { Provider } from 'src/common/entities/provider.entity';
+import { recordProductChange, type ChangeAuthor } from '../../product-changes';
 
 @Injectable()
 export class CreateFullProductHandler {
   constructor(private readonly dataSource: DataSource) {}
 
-  async execute(dto: CreateFullProductDto) {
+  async execute(
+    dto: CreateFullProductDto,
+    author: ChangeAuthor,
+    isActive = true,
+  ) {
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
@@ -50,7 +55,7 @@ export class CreateFullProductHandler {
         product_type: dto.product_type,
         max_dti_allowed: dto.max_dti_allowed,
         currency: dto.currency,
-        is_active: true,
+        is_active: isActive,
       });
       const savedProduct = await queryRunner.manager.save(product);
 
@@ -66,7 +71,7 @@ export class CreateFullProductHandler {
         const eligibilityRules = dto.eligibility.map((rule) =>
           queryRunner.manager.create(ProductEligibility, {
             ...rule,
-            product_id: savedProduct.id,
+            product: savedProduct,
           }),
         );
         await queryRunner.manager.save(eligibilityRules);
@@ -80,6 +85,12 @@ export class CreateFullProductHandler {
         await queryRunner.manager.save(taxRules);
       }
 
+      await recordProductChange(
+        queryRunner.manager,
+        savedProduct.id,
+        author,
+        'created',
+      );
       await queryRunner.commitTransaction();
 
       return savedProduct;

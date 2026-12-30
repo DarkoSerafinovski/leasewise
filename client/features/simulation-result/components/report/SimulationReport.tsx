@@ -1,8 +1,10 @@
+import type { ReactNode } from "react";
 import type { CarBody } from "@/components/public/Car";
 import { getWealthTimeline, type ReportData } from "./report-data";
 import { BurdenSection } from "./BurdenSection";
 import { CashPriceSection } from "./CashPriceSection";
 import { CostComparison } from "./CostComparison";
+import { CrisisSection } from "./CrisisSection";
 import { DetailedBreakdown } from "./DetailedBreakdown";
 import { EarlyRepaymentSection } from "./EarlyRepaymentSection";
 import { EndStateSection } from "./EndStateSection";
@@ -29,6 +31,7 @@ export function SimulationReport({
   carBody,
   isComparing = false,
   isRecommending = false,
+  explanation,
 }: {
   data: ReportData;
   carBody?: CarBody;
@@ -36,6 +39,8 @@ export function SimulationReport({
   isComparing?: boolean;
   /** Preporuke se još računaju. */
   isRecommending?: boolean;
+  /** Objašnjenje rečima; postoji samo za sačuvanu simulaciju. */
+  explanation?: ReactNode;
 }) {
   const { suitability, tco, riskAnalysis, taxShield, scenario } = data;
   const { isOutdatedRental, investmentCosts, selfFunding, comparison } = data;
@@ -60,6 +65,7 @@ export function SimulationReport({
         </p>
       )}
       <VerdictCard data={data} carBody={carBody} />
+      {explanation}
       {timeline && <EndStateSection data={data} timeline={timeline} />}
       {timeline && selfFunding && (
         <InstallmentsSection data={data} timeline={timeline} />
@@ -118,6 +124,12 @@ export function SimulationReport({
         <ReadinessSection
           readiness={suitability.readiness}
           terms={data.terms}
+        />
+      )}
+      {data.crisisTest && (
+        <CrisisSection
+          test={data.crisisTest}
+          isSelfFunding={scenario === "self_funding"}
         />
       )}
       {riskAnalysis && (

@@ -190,6 +190,9 @@ export class CalculateSelfFundingHandler {
         annualRatePct: amortizationResult.annualRate,
       },
       portfolioAllocations: portfolioReturnData.breakdown,
+      expectedReturnPct: portfolioReturnData.expectedAnnualReturn,
+      costs,
+      bufferMonths,
       businessInputs: input,
     });
 
@@ -285,6 +288,7 @@ export class CalculateSelfFundingHandler {
       taxShield: insights.taxShield,
       suitability: insights.suitability,
       businessCase: insights.businessCase,
+      crisisTest: insights.crisisTest,
       ...riskAnalysis,
     };
   }

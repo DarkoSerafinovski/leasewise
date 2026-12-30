@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { LoadingBlock } from "@/features/admin/components/admin-ui";
 import { roleLabel } from "@/features/admin/role-label";
+import { isClientRole } from "@/lib/roles";
 import { DocumentFileButton } from "@/features/documents/components/DocumentFileButton";
 import { DocumentReview } from "@/features/documents/components/DocumentReview";
 import {
@@ -133,6 +134,8 @@ function UserDetails({ user }: { user: UserDetail }) {
     ["Email", user.email],
     ["Vrsta naloga", roleLabel(user.role)],
     ["Registracija", formatDate(user.created_at)],
+    ...(user.provider ? [["Kuća", user.provider.name] as Row] : []),
+    ...(user.salonPage ? [["Salon", user.salonPage.salon_name] as Row] : []),
     ...profileRows(user),
   ];
 
@@ -178,38 +181,42 @@ function UserDetails({ user }: { user: UserDetail }) {
         </dl>
       </Section>
 
-      <Section title="Dokumenti">
-        {documents.length === 0 ? (
-          <p className="py-3">Korisnik još nije poslao nijedan dokument.</p>
-        ) : (
-          <ul>
-            {documents.map((document) => (
-              <DocumentItem
-                key={document.id}
-                document={document}
-                declaredIncome={declaredIncome}
-                role={user.role}
-              />
-            ))}
-          </ul>
-        )}
-      </Section>
+      {isClientRole(user.role) && (
+        <>
+          <Section title="Dokumenti">
+            {documents.length === 0 ? (
+              <p className="py-3">Korisnik još nije poslao nijedan dokument.</p>
+            ) : (
+              <ul>
+                {documents.map((document) => (
+                  <DocumentItem
+                    key={document.id}
+                    document={document}
+                    declaredIncome={declaredIncome}
+                    role={user.role}
+                  />
+                ))}
+              </ul>
+            )}
+          </Section>
 
-      <Section title="Odnos prema riziku">
-        {risk ? (
-          <p className="py-3">
-            <strong>{risk.risk_tolerance?.name}</strong>
-            {risk.risk_tolerance &&
-              ` (rizik najviše ${formatNumber(risk.risk_tolerance.max_risk_score)})`}
-            , iskustvo:{" "}
-            <strong>{risk.experience_level?.name?.toLowerCase()}</strong>.
-            {risk.last_test_date &&
-              ` Upitnik popunjen ${formatDate(risk.last_test_date)}`}
-          </p>
-        ) : (
-          <p className="py-3">Korisnik nije popunio upitnik o riziku.</p>
-        )}
-      </Section>
+          <Section title="Odnos prema riziku">
+            {risk ? (
+              <p className="py-3">
+                <strong>{risk.risk_tolerance?.name}</strong>
+                {risk.risk_tolerance &&
+                  ` (rizik najviše ${formatNumber(risk.risk_tolerance.max_risk_score)})`}
+                , iskustvo:{" "}
+                <strong>{risk.experience_level?.name?.toLowerCase()}</strong>.
+                {risk.last_test_date &&
+                  ` Upitnik popunjen ${formatDate(risk.last_test_date)}`}
+              </p>
+            ) : (
+              <p className="py-3">Korisnik nije popunio upitnik o riziku.</p>
+            )}
+          </Section>
+        </>
+      )}
     </div>
   );
 }

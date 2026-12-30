@@ -24,6 +24,9 @@ import { UpdateFullProductController } from './features/updateFullProduct/update
 import { UpdateFullProductHandler } from './features/updateFullProduct/update-full-product.handler';
 import { ToggleActiveStatusHandler } from './features/toggleActiveStatus/toggle-active-status.handler';
 import { ToggleActiveStatusController } from './features/toggleActiveStatus/toggle-active-status.controller';
+import { ProductChange } from 'src/common/entities/product-change.entity';
+import { GetProductChangesController } from './features/getProductChanges/get-product-changes.controller';
+import { GetProductChangesHandler } from './features/getProductChanges/get-product-changes.handler';
 import { UserContextModule } from 'src/common/user-context/user-context.module';
 
 @Module({
@@ -36,6 +39,7 @@ import { UserContextModule } from 'src/common/user-context/user-context.module';
       ProductEligibility,
       Provider,
       Asset,
+      ProductChange,
     ]),
     UserContextModule,
   ],
@@ -48,6 +52,7 @@ import { UserContextModule } from 'src/common/user-context/user-context.module';
     FindOneProductController,
     UpdateFullProductController,
     ToggleActiveStatusController,
+    GetProductChangesController,
   ],
   providers: [
     CreateFullProductHandler,
@@ -59,9 +64,14 @@ import { UserContextModule } from 'src/common/user-context/user-context.module';
     FindOneProductHandler,
     UpdateFullProductHandler,
     ToggleActiveStatusHandler,
+    GetProductChangesHandler,
   ],
   exports: [
     TypeOrmModule,
+    CreateFullProductHandler,
+    UpdateFullProductHandler,
+    ToggleActiveStatusHandler,
+    GetProductChangesHandler,
     CalculateAmortizationHandler,
     FindEligibleProductsForAssetHandler,
   ],

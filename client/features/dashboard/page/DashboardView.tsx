@@ -5,6 +5,7 @@ import { useAuth } from "@/context/AuthContext";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { ConfirmEmailNote } from "@/features/account-links/components/ConfirmEmailNote";
 import { RiskProfileNote } from "@/features/investments-portfolio/components/RiskProfileNote";
+import { NotificationNote } from "@/features/financing/components/NotificationNote";
 import { AccountFacts } from "../components/AccountFacts";
 import {
   FirstSimulation,
@@ -47,6 +48,8 @@ export default function DashboardView() {
           {getApiErrorMessage(error, "Deo podataka nije moguće učitati.")}
         </p>
       )}
+
+      <NotificationNote />
 
       {simulations.isPending && (
         <div className="min-h-72 animate-pulse bg-muted motion-reduce:animate-none" />

@@ -47,7 +47,7 @@ function toDto(product: FinancialProductDetails): UpdateFullProductDto {
     conditions: {
       nominal_interest_rate: Number(conditions.nominal_interest_rate),
       is_variable: conditions.is_variable,
-      index_rate_id: conditions.index_rate_id ?? null,
+      index_rate_id: conditions.index_rate_id || null,
       margin: toOptionalNumber(conditions.margin),
       min_down_payment_pct: Number(conditions.min_down_payment_pct),
       max_tenure_months: Number(conditions.max_tenure_months),

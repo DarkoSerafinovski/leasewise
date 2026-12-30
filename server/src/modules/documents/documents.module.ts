@@ -51,6 +51,6 @@ import { DocumentStorageService } from './storage/document-storage.service';
     FindOneDocumentHandler,
     DocumentStorageService,
   ],
-  exports: [TypeOrmModule],
+  exports: [TypeOrmModule, DocumentStorageService],
 })
 export class DocumentsModule {}

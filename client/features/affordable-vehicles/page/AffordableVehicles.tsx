@@ -7,6 +7,7 @@ import { PublicShell } from "@/components/public/PublicShell";
 import { formatEuros } from "@/features/vehicle-calculator/format";
 import { useAuth } from "@/context/AuthContext";
 import { useProfile } from "@/features/profile/hooks/useProfile";
+import { isClientRole } from "@/lib/roles";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { BudgetForm, SAVINGS_LIMITS } from "../components/BudgetForm";
 import { OutOfReach } from "../components/OutOfReach";
@@ -109,7 +110,7 @@ function BestVehicle({
 export default function AffordableVehicles() {
   const { user } = useAuth();
   const { data: profile } = useProfile({
-    enabled: !!user && user.role !== "admin",
+    enabled: isClientRole(user?.role),
   });
   // Dok korisnik ništa ne promeni, polazi se od ušteđevine sa profila.
   const [changedBudget, setBudget] = useState<Budget | null>(null);

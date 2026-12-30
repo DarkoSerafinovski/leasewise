@@ -28,6 +28,8 @@ interface TimeChartProps {
   readout?: (month: number) => ReadoutRow[];
   /** Mesec izabran na početku; bez njega je to kraj roka. */
   initialMonth?: number;
+  /** Natpis ispod ose, kada meseci ne kreću od početka otplate. */
+  axisLabel?: string;
   /** Bez njega su vrednosti novac. */
   formatValue?: (value: number) => string;
 }
@@ -67,6 +69,7 @@ export function TimeChart({
   series,
   readout,
   initialMonth,
+  axisLabel = "meseci od početka otplate",
   formatValue,
 }: TimeChartProps) {
   const formatAxis = formatValue ?? formatMoney;
@@ -193,9 +196,7 @@ export function TimeChart({
           ))}
         </div>
       </div>
-      <p className="mt-1 text-right text-sm text-subtle">
-        meseci od početka otplate
-      </p>
+      <p className="mt-1 text-right text-sm text-subtle">{axisLabel}</p>
     </figure>
   );
 }

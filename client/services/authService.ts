@@ -10,7 +10,7 @@ import {
 export interface UserPayload {
   id: string;
   email: string;
-  role: "individual" | "business" | "admin";
+  role: "individual" | "business" | "admin" | "partner" | "salon";
   name: string;
   isActive?: boolean;
 }

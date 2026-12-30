@@ -107,11 +107,17 @@ export class EnvironmentVariables {
   @IsNotEmpty()
   GROQ_API_KEY: string;
 
-  /** Groq model za AI analizu simulacije (nije tajna, pa ima podrazumevanu vrednost). */
+  /** Groq model za objašnjenje simulacije (nije tajna, pa ima podrazumevanu vrednost). */
   @IsOptional()
   @IsString()
   @IsNotEmpty()
-  GROQ_MODEL: string = 'qwen/qwen3.8-27b';
+  GROQ_MODEL: string = 'openai/gpt-oss-120b';
+
+  /** Koristi se kada prvi model otkaže ili potroši svoj dnevni limit. */
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  GROQ_FALLBACK_MODEL: string = 'openai/gpt-oss-20b';
 
   /** Timeout jednog Groq zahteva u ms. */
   @IsOptional()
@@ -120,12 +126,19 @@ export class EnvironmentVariables {
   @Max(300000)
   GROQ_TIMEOUT_MS: number = 30000;
 
-  /** Broj ponovnih pokušaja (SDK ponavlja timeout, 408/409/429 i 5xx uz backoff). */
+  /** Broj ponovnih pokušaja istog modela; 0 jer se posle greške koristi drugi. */
   @IsOptional()
   @IsInt()
   @Min(0)
   @Max(5)
-  GROQ_MAX_RETRIES: number = 2;
+  GROQ_MAX_RETRIES: number = 0;
+
+  /** AI objašnjenja po korisniku mesečno, posle toga gotov tekst; 0 ih isključuje. */
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(1000)
+  AI_EXPLANATIONS_PER_MONTH: number = 5;
 
   /** Comma-separated list of allowed frontend origins (credentials enabled). */
   @IsOptional()
@@ -180,6 +193,12 @@ export class EnvironmentVariables {
   @IsOptional()
   @IsUrl({ require_tld: false, require_protocol: true })
   GOOGLE_CALLBACK_URL: string = 'http://localhost:3000/auth/google/callback';
+
+  /** EURIBOR sa ECB-a i provera praćenih finansiranja, na svakih 6 sati. */
+  @IsOptional()
+  @Transform(toBoolean)
+  @IsBoolean({ message: 'MONITORING_ENABLED mora biti true ili false.' })
+  MONITORING_ENABLED: boolean = true;
 
   /**
    * OpenAPI/Swagger UI na `/api/docs` (Korak 3A). Kada nije zadato, uključen je

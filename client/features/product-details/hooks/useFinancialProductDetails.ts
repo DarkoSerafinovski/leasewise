@@ -6,9 +6,10 @@ import type {
   UpdateFullProductDto,
 } from "../types/product-details-types";
 
-export function useFinancialProduct(id: string) {
+export function useFinancialProduct(id: string | undefined) {
   return useQuery({
-    queryKey: queryKeys.financialProducts.detail(id),
+    enabled: Boolean(id),
+    queryKey: queryKeys.financialProducts.detail(id ?? ""),
     queryFn: async () => {
       const { data } = await api.get<FinancialProductDetails>(
         `/financial-products/${id}`,
@@ -25,8 +26,10 @@ export function useUpdateFinancialProduct(id: string) {
       (await api.patch(`/financial-products/${id}`, dto)).data,
     // Menjaju se i rate u ponudama za vozila.
     onSuccess: () =>
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.financialProducts.all,
-      }),
+      Promise.all(
+        [queryKeys.financialProducts.all, queryKeys.productChanges(id)].map(
+          (queryKey) => queryClient.invalidateQueries({ queryKey }),
+        ),
+      ),
   });
 }

@@ -27,6 +27,10 @@ export class FindOneByEmailHandler {
       ])
       .leftJoin('user.businessProfile', 'businessProfile')
       .addSelect(['businessProfile.company_name'])
+      .leftJoin('user.provider', 'provider')
+      .addSelect(['provider.id', 'provider.name'])
+      .leftJoin('user.salonPage', 'salonPage')
+      .addSelect(['salonPage.id', 'salonPage.salon_name'])
       .where('user.email = :email', { email })
       .getOne();
   }

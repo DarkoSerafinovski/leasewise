@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
-import { DataSource } from 'typeorm';
+import { DataSource, In } from 'typeorm';
 import {
   AccountToken,
-  AccountTokenPurpose,
+  PASSWORD_PURPOSES,
 } from 'src/common/entities/account-token.entity';
 import { User } from 'src/common/entities/user.entity';
 import { BusinessValidationException } from 'src/common/exceptions/business-validation.exception';
@@ -58,7 +58,7 @@ export class ChangePasswordHandler {
       // Ranije poslat link za novu lozinku više ne sme da važi.
       await manager.delete(AccountToken, {
         user_id: userId,
-        purpose: AccountTokenPurpose.PASSWORD_RESET,
+        purpose: In(PASSWORD_PURPOSES),
       });
       await this.sessions.endAll(userId, manager);
     });

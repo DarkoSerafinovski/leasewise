@@ -11,6 +11,8 @@ import { UpdateIndexRateHandler } from './features/updateIndexRate/update-index-
 import { UpdateIndexRateController } from './features/updateIndexRate/update-index-rate.controller';
 import { RemoveIndexRateController } from './features/removeIndexRate/remove-index-rate.controller';
 import { RemoveIndexRateHandler } from './features/removeIndexRate/remove-index-rate.handler';
+import { SyncEuriborHandler } from './features/syncEuribor/sync-euribor.handler';
+
 @Module({
   imports: [TypeOrmModule.forFeature([IndexRate])],
   controllers: [
@@ -26,7 +28,8 @@ import { RemoveIndexRateHandler } from './features/removeIndexRate/remove-index-
     FindOneIndexRateHandler,
     UpdateIndexRateHandler,
     RemoveIndexRateHandler,
+    SyncEuriborHandler,
   ],
-  exports: [TypeOrmModule],
+  exports: [TypeOrmModule, SyncEuriborHandler],
 })
 export class IndexRatesModule {}

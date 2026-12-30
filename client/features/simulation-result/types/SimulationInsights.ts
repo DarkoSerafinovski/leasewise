@@ -350,6 +350,35 @@ export interface Recommendations {
   } | null;
 }
 
+export type CrisisStatus = "ok" | "caution" | "bad";
+
+export interface CrisisScenario {
+  key: "crisis_2008" | "crisis_2020" | "combined";
+  label: string;
+  dropPct: number;
+  lowestMonth: number;
+  /** `null`: do kraja roka se ne vrati na početnu vrednost. */
+  recoveredMonth: number | null;
+  monthlyPayment: number;
+  moneyAtLowest: number;
+  monthsCovered: number;
+  coversAll: boolean;
+  depletedMonth: number | null;
+  paidFromPocket: number;
+  advantageVsCash: number;
+  status: CrisisStatus;
+  moneyByMonth: number[];
+}
+
+export interface CrisisTest {
+  usesSavings: boolean;
+  otherObligations: number;
+  isRateFixed: boolean;
+  expectedAdvantageVsCash: number;
+  expectedMoneyByMonth: number[];
+  scenarios: CrisisScenario[];
+}
+
 export interface SimulationInsights {
   /** Kao i `comparison`, za svež rezultat stiže posebno. */
   recommendations?: Recommendations | null;
@@ -360,6 +389,7 @@ export interface SimulationInsights {
   investmentTimeline?: WealthTimelinePoint[] | null;
   vehicleDebt?: VehicleDebt | null;
   earlyRepayment?: EarlyRepayment | null;
+  crisisTest?: CrisisTest | null;
   tco?: SimulationTco | null;
   taxShield?: SimulationTaxShield | null;
   suitability?: SuitabilityAssessment | null;

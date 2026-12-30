@@ -23,6 +23,10 @@ export class IndexRate {
   })
   current_value!: number;
 
+  /** Mesec (`GGGG-MM`) čiji je prosek preuzet sa ECB-a; `null` kod ručnog unosa. */
+  @Column({ type: 'varchar', length: 7, nullable: true })
+  source_period!: string | null;
+
   @UpdateDateColumn()
   last_updated!: Date;
 

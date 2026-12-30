@@ -12,7 +12,9 @@ import { CreateMaintenanceController } from 'src/modules/maintenances/features/c
 import { CreateInsuranceController } from 'src/modules/maintenances/features/createInsurance/create-insurance.controller';
 import { RegisterAdminController } from 'src/modules/users/features/registeradmin/register-admin.controller';
 import { FindAllFilteredProductsController } from 'src/modules/financial-products/features/findAllFiltered/find-all-filtered-products.controller';
-import { AiAnalysisController } from 'src/modules/ai/features/ai-analysis/ai-analysis.controller';
+import { GetProductChangesController } from 'src/modules/financial-products/features/getProductChanges/get-product-changes.controller';
+import { ManagePartnersController } from 'src/modules/partners/features/managePartners/manage-partners.controller';
+import { AdminAnalyticsController } from 'src/modules/analytics/features/adminAnalytics/admin-analytics.controller';
 
 /** Regression guard for routes locked down in steps 0B/0C. */
 const adminRoutes: Array<[string, { prototype: object }, string]> = [
@@ -39,7 +41,15 @@ const adminRoutes: Array<[string, { prototype: object }, string]> = [
     FindAllFilteredProductsController,
     'findAllFiltered',
   ],
-  ['POST /simulations/ai-analysis', AiAnalysisController, 'analyzeSimulation'],
+  [
+    'GET /financial-products/:id/changes',
+    GetProductChangesController,
+    'findChanges',
+  ],
+  ['GET /partners', ManagePartnersController, 'findAll'],
+  ['POST /partners', ManagePartnersController, 'create'],
+  ['POST /partners/:id/invite', ManagePartnersController, 'resendInvite'],
+  ['GET /analytics', AdminAnalyticsController, 'find'],
 ];
 
 describe('Admin-only routes', () => {

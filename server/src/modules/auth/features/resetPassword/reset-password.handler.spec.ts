@@ -1,6 +1,10 @@
 import * as bcrypt from 'bcrypt';
-import type { DataSource } from 'typeorm';
-import { AccountTokenPurpose } from 'src/common/entities/account-token.entity';
+import { In, type DataSource } from 'typeorm';
+import {
+  AccountToken,
+  AccountTokenPurpose,
+  PASSWORD_PURPOSES,
+} from 'src/common/entities/account-token.entity';
 import { User } from 'src/common/entities/user.entity';
 import type { AccountLinksService } from 'src/modules/account-links/account-links.service';
 import type { SessionsService } from 'src/modules/sessions/sessions.service';
@@ -9,7 +13,12 @@ import { ResetPasswordHandler } from './reset-password.handler';
 describe('ResetPasswordHandler', () => {
   const manager = {
     findOneByOrFail: jest.fn(),
+    delete: jest.fn(),
     update: jest.fn<Promise<void>, [typeof User, string, Partial<User>]>(),
+  };
+  const passwordLinks = {
+    user_id: 'u1',
+    purpose: In(PASSWORD_PURPOSES),
   };
   const links = { consume: jest.fn(), notifyPasswordChanged: jest.fn() };
   const sessions = { endAll: jest.fn() };
@@ -31,7 +40,7 @@ describe('ResetPasswordHandler', () => {
     await handler.execute(dto);
 
     expect(links.consume).toHaveBeenCalledWith(
-      AccountTokenPurpose.PASSWORD_RESET,
+      [AccountTokenPurpose.PASSWORD_RESET, AccountTokenPurpose.PARTNER_INVITE],
       'abc',
       manager,
     );
@@ -43,6 +52,7 @@ describe('ResetPasswordHandler', () => {
     expect(changes.password_changed_at).toBeInstanceOf(Date);
     expect(changes.email_confirmed_at).toBeInstanceOf(Date);
     expect(sessions.endAll).toHaveBeenCalledWith('u1', manager);
+    expect(manager.delete).toHaveBeenCalledWith(AccountToken, passwordLinks);
     expect(links.notifyPasswordChanged).toHaveBeenCalledWith(user);
   });
 
