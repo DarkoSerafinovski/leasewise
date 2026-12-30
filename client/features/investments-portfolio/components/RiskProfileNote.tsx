@@ -24,7 +24,7 @@ export function RiskProfileNote({
 
   return (
     <section
-      className={`flex flex-wrap items-center justify-between gap-4 border-2 p-5 ${renewalReason ? "border-warning" : "border-foreground"}`}
+      className={`flex flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-9 ${renewalReason ? "bg-warning-soft" : "bg-muted"}`}
     >
       <div className="max-w-prose">
         <h2 className="text-xl font-extrabold tracking-tight">

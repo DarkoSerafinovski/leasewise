@@ -7,6 +7,7 @@ import { Pagination } from "@/components/ui/Pagination";
 import {
   AdminPage,
   EmptyBlock,
+  FilterPanel,
   LoadingBlock,
 } from "@/features/admin/components/admin-ui";
 import { useProviders } from "@/features/providers/hooks/useProviders";
@@ -68,11 +69,13 @@ export default function AdminFinancialProductsView() {
         </Link>
       }
     >
-      <FinancialProductFilterBar
-        filters={filters}
-        onFilterChange={handleFilterChange}
-        providers={providers}
-      />
+      <FilterPanel>
+        <FinancialProductFilterBar
+          filters={filters}
+          onFilterChange={handleFilterChange}
+          providers={providers}
+        />
+      </FilterPanel>
 
       {loading && <LoadingBlock />}
       {!loading && !error && products.length === 0 && (
@@ -80,13 +83,12 @@ export default function AdminFinancialProductsView() {
       )}
       {!loading && products.length > 0 && (
         <div>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {paginatedProducts.map((product) => (
               <FinancialProductCard
                 key={product.id}
                 product={product}
                 href={`/admin/financial-products/${product.id}`}
-                showAdminInfo
               />
             ))}
           </div>

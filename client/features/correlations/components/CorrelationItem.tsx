@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/Button";
+import { TextButton } from "@/features/admin/components/admin-ui";
 import { formatDate, formatNumber } from "@/lib/format";
 import { getCorrelationMeaning } from "../correlation-meaning";
 import type { MarketCorrelationResponse } from "../types/Correlations";
@@ -28,8 +28,8 @@ export function CorrelationItem({
     <li
       className={
         isFeatured
-          ? "grid gap-6 border-2 border-foreground bg-card p-5 sm:p-8 lg:grid-cols-2 lg:gap-x-12"
-          : "grid gap-x-8 gap-y-3 border-b border-border py-5 md:grid-cols-2 lg:grid-cols-[4fr_3fr_5fr]"
+          ? "grid gap-6 bg-muted p-5 sm:p-8 lg:grid-cols-2 lg:gap-x-12"
+          : "grid gap-x-8 gap-y-3 bg-muted px-5 py-5 sm:px-7 md:grid-cols-2 lg:grid-cols-[4fr_3fr_5fr]"
       }
     >
       <div className={isFeatured ? "lg:col-span-2" : ""}>
@@ -79,13 +79,19 @@ export function CorrelationItem({
           </p>
         )}
         {isAdmin && (
-          <div className="mt-3 flex gap-2">
-            <Button variant="outline" size="sm" onClick={onEdit}>
-              Izmeni
-            </Button>
-            <Button variant="danger-soft" size="sm" onClick={onDelete}>
-              Obriši
-            </Button>
+          <div className="mt-1 flex gap-6">
+            <TextButton
+              onClick={onEdit}
+              label={`Izmenite: ${a.ticker} i ${b.ticker}`}
+            >
+              Izmenite
+            </TextButton>
+            <TextButton
+              onClick={onDelete}
+              label={`Obrišite: ${a.ticker} i ${b.ticker}`}
+            >
+              Obrišite
+            </TextButton>
           </div>
         )}
       </div>

@@ -10,8 +10,8 @@ import styles from "./catalog-filter-bar.module.css";
 const FUEL_TYPES = Object.values(FuelType);
 
 const NUMBER_FIELDS = [
-  { name: "minPrice", label: "Cena od (€)", placeholder: "5000", step: 1000 },
-  { name: "maxPrice", label: "Cena do (€)", placeholder: "95000", step: 1000 },
+  { name: "minPrice", label: "Cena od (€)", placeholder: "3000", step: 1000 },
+  { name: "maxPrice", label: "Cena do (€)", placeholder: "550000", step: 1000 },
   { name: "minYear", label: "Godište od", placeholder: "2008", step: 1 },
   { name: "maxYear", label: "Godište do", placeholder: "2026", step: 1 },
 ] as const;

@@ -110,7 +110,7 @@ export const AssetInsurancesStep: React.FC<AssetInsurancesStepProps> = ({
 
       <div className="space-y-4">
         {insurances.length === 0 ? (
-          <div className="border-2 border-border p-6">
+          <div className="bg-card p-6">
             <p className="font-semibold">Nema unetog osiguranja.</p>
             <p className="mt-1 text-subtle">
               Kliknite na dugme iznad da dodate osiguranje.

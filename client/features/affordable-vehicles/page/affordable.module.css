@@ -50,8 +50,7 @@
 .best {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 1rem;
+  gap: 1.5rem;
   min-width: 0;
   /* Auto stiže sa ivice svog dela, a ne preko klizača. */
   overflow-x: clip;
@@ -70,7 +69,7 @@
 }
 
 .bestText {
-  max-width: 40ch;
+  max-width: 48ch;
   /* Tri reda uvek, da se auto ne pomera pri svakoj izmeni. */
   min-height: 3lh;
   margin-top: 1rem;
@@ -82,6 +81,22 @@
   font-weight: 800;
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+
+.bestScene {
+  display: grid;
+  flex: 1;
+  align-items: start;
+  gap: 1.5rem;
+}
+
+.bestScene > :first-child:not(.bestCar) {
+  max-width: 28rem;
+}
+
+.bestCar {
+  align-self: end;
+  min-width: 0;
 }
 
 .bestCar svg {
@@ -177,20 +192,15 @@
 
 .pocket {
   margin-top: 1rem;
-  font-weight: 600;
 }
 
-.pocket strong {
-  display: block;
-  color: var(--strong);
-  font-size: 2.75rem;
+.cardText h4 {
+  margin-top: 1.25rem;
   font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.04em;
 }
 
 .facts {
-  margin: 1rem 0;
+  margin: 0.375rem 0 1rem;
   border-top: 1px solid var(--paper-rule);
 }
 
@@ -242,6 +252,15 @@
   text-underline-offset: 4px;
 }
 
+.more {
+  min-height: 2.75rem;
+  margin-top: 0.75rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
 .notes {
   display: grid;
   gap: 0.5rem;
@@ -281,6 +300,20 @@
   .hero {
     grid-template-columns: 24rem minmax(0, 1fr);
     gap: 5rem;
+  }
+
+  .bestScene {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 2.5rem;
+  }
+
+  .bestScene > :first-child:not(.bestCar) {
+    padding-bottom: 2rem;
+  }
+
+  /* Bez iznosa auto zauzima celu širinu. */
+  .bestCar:only-child {
+    grid-column: 1 / -1;
   }
 
   .cards {

@@ -1,3 +1,4 @@
+import { FilterPanel } from "@/features/admin/components/admin-ui";
 import { Select } from "@/components/ui/Select";
 import type { MarketInstrumentResponse } from "@/features/market-instruments/types/Investments";
 import { formatAssetClass } from "@/lib/format";
@@ -33,34 +34,38 @@ export function CorrelationFilters({
   ];
 
   return (
-    <search className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      <Select
-        id="first-instrument"
-        label="Prvi instrument"
-        value={filters.instrumentId}
-        options={optionsWithout(filters.otherInstrumentId)}
-        onChange={(event) =>
-          onChange({ ...filters, instrumentId: event.target.value })
-        }
-      />
-      <Select
-        id="second-instrument"
-        label="Drugi instrument"
-        value={filters.otherInstrumentId}
-        options={optionsWithout(filters.instrumentId)}
-        onChange={(event) =>
-          onChange({ ...filters, otherInstrumentId: event.target.value })
-        }
-      />
-      <Select
-        id="correlation-sort"
-        label="Redosled"
-        value={filters.sort}
-        options={SORT_OPTIONS}
-        // Za tačno jedan par nema šta da se ređa.
-        disabled={!!filters.instrumentId && !!filters.otherInstrumentId}
-        onChange={(event) => onChange({ ...filters, sort: event.target.value })}
-      />
-    </search>
+    <FilterPanel>
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <Select
+          id="first-instrument"
+          label="Prvi instrument"
+          value={filters.instrumentId}
+          options={optionsWithout(filters.otherInstrumentId)}
+          onChange={(event) =>
+            onChange({ ...filters, instrumentId: event.target.value })
+          }
+        />
+        <Select
+          id="second-instrument"
+          label="Drugi instrument"
+          value={filters.otherInstrumentId}
+          options={optionsWithout(filters.instrumentId)}
+          onChange={(event) =>
+            onChange({ ...filters, otherInstrumentId: event.target.value })
+          }
+        />
+        <Select
+          id="correlation-sort"
+          label="Redosled"
+          value={filters.sort}
+          options={SORT_OPTIONS}
+          // Za tačno jedan par nema šta da se ređa.
+          disabled={!!filters.instrumentId && !!filters.otherInstrumentId}
+          onChange={(event) =>
+            onChange({ ...filters, sort: event.target.value })
+          }
+        />
+      </div>
+    </FilterPanel>
   );
 }

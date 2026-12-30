@@ -12,9 +12,9 @@ export default function ProfileView() {
   const { data: profile, isPending, error } = useProfile();
 
   return (
-    <div className="space-y-10 text-foreground">
+    <div className="space-y-8 text-foreground">
       <div>
-        <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">
+        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
           Moj profil
         </h1>
         <p className="mt-2 max-w-[60ch] text-lg text-subtle">
@@ -34,12 +34,14 @@ export default function ProfileView() {
         <>
           <FinanceSection profile={profile} />
           <RiskProfileNote />
-          <AccountDetails profile={profile} />
-          <PasswordSection
-            email={profile.email}
-            hasPassword={profile.hasPassword}
-          />
-          <SessionsSection />
+          <div className="grid gap-5 lg:grid-cols-2">
+            <AccountDetails profile={profile} />
+            <PasswordSection
+              email={profile.email}
+              hasPassword={profile.hasPassword}
+            />
+            <SessionsSection />
+          </div>
         </>
       )}
     </div>

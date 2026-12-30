@@ -110,6 +110,17 @@ describe('FindAffordableVehiclesHandler', () => {
     const [result] = await find([car('a', 9_000, { extras: 1_000 })]);
     expect(result.total_price).toBe(10_000);
     expect(result.holdingMonthly).toBe(50);
+    expect(result.maintenanceMonthly).toBe(20);
+    expect(result.insuranceMonthly).toBe(30);
+  });
+
+  it('gorivo procenjuje posebno i ne dodaje ga u mesečni iznos', async () => {
+    const [result] = await find([car('a', 10_000)]);
+    // 1.000 km, 6,8 l na 100 km, 1,62 € po litru.
+    expect(result.fuelMonthly).toBe(110.16);
+    expect(result.monthlyFromPocket).toBeCloseTo(
+      (result.plan?.contribution ?? 0) + 50,
+    );
   });
 
   it('ne nudi ponudu koja ne važi za cenu ili starost vozila', async () => {

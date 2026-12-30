@@ -59,6 +59,15 @@ const DEFAULT_ENERGY_PRICE: Record<FuelType, number> = {
   [FuelType.ELECTRIC]: 0.15,
 };
 
+/** Okvirno gorivo ili struja mesečno, uz prosečnu potrošnju za tu vrstu goriva. */
+export const estimateMonthlyFuel = (
+  fuelType: FuelType,
+  monthlyKm: number,
+): number =>
+  (monthlyKm / 100) *
+  DEFAULT_CONSUMPTION[fuelType] *
+  DEFAULT_ENERGY_PRICE[fuelType];
+
 /** Servisi godišnje za novo vozilo i referentnu kilometražu. */
 const DEFAULT_MAINTENANCE: Record<FuelType, number> = {
   [FuelType.PETROL]: 350,

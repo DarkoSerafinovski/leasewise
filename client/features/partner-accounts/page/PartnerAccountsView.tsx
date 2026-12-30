@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Landmark, Store } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -10,6 +11,9 @@ import {
   AdminPage,
   EmptyBlock,
   LoadingBlock,
+  Row,
+  RowIcon,
+  Rows,
   Segmented,
   TextButton,
 } from "@/features/admin/components/admin-ui";
@@ -33,48 +37,53 @@ function PartnerRow({ partner }: { partner: PartnerAccount }) {
   const invite = useResendInvite();
   const error = toggle.error ?? invite.error;
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1 border-b border-border py-3">
-      <div className="min-w-0">
-        <h2 className="text-lg leading-snug font-bold [overflow-wrap:anywhere]">
-          {partner.email}
-        </h2>
-        <p className="text-subtle">
-          {partner.salonName
-            ? `Auto-salon ${partner.salonName}`
-            : partner.provider?.name}
-          {!partner.isReady && ", još nije postavio lozinku"}
-          {!partner.isActive && (
-            <strong className="text-danger"> Isključen</strong>
+    <Row
+      title={partner.email}
+      leading={<RowIcon icon={partner.salonName ? Store : Landmark} />}
+      details={
+        partner.salonName
+          ? `Auto-salon ${partner.salonName}`
+          : partner.provider?.name
+      }
+      aside={
+        !partner.isActive ? (
+          <strong className="text-danger">Isključen</strong>
+        ) : (
+          !partner.isReady && (
+            <span className="text-subtle">Još nije postavio lozinku</span>
+          )
+        )
+      }
+      actions={
+        <>
+          {!partner.isReady && partner.isActive && (
+            <TextButton
+              onClick={() => invite.mutate(partner.id)}
+              label={`Pošaljite pozivnicu ponovo: ${partner.email}`}
+            >
+              {invite.isPending ? "Slanje..." : "Pošaljite pozivnicu ponovo"}
+            </TextButton>
           )}
-        </p>
-      </div>
-      <div className="flex gap-6">
-        {!partner.isReady && partner.isActive && (
           <TextButton
-            onClick={() => invite.mutate(partner.id)}
-            label={`Pošaljite pozivnicu ponovo: ${partner.email}`}
+            onClick={() => toggle.mutate(partner.id)}
+            label={`${partner.isActive ? "Isključite" : "Uključite"}: ${partner.email}`}
           >
-            {invite.isPending ? "Slanje..." : "Pošaljite pozivnicu ponovo"}
+            {partner.isActive ? "Isključite" : "Uključite"}
           </TextButton>
-        )}
-        <TextButton
-          onClick={() => toggle.mutate(partner.id)}
-          label={`${partner.isActive ? "Isključite" : "Uključite"}: ${partner.email}`}
-        >
-          {partner.isActive ? "Isključite" : "Uključite"}
-        </TextButton>
-      </div>
+        </>
+      }
+    >
       {error && (
-        <p role="alert" className="w-full font-semibold text-danger">
+        <p role="alert" className="mt-2 font-semibold text-danger">
           {getApiErrorMessage(error, "Izmena nije uspela.")}
         </p>
       )}
       {invite.data && (
-        <p role="status" className="w-full font-semibold">
+        <p role="status" className="mt-2 font-semibold">
           {invite.data}
         </p>
       )}
-    </li>
+    </Row>
   );
 }
 
@@ -185,7 +194,7 @@ export default function PartnerAccountsView() {
       action={<Button onClick={() => setIsAdding(true)}>Nov partner</Button>}
     >
       {message && (
-        <p role="status" className="border-2 border-foreground p-5 text-lg">
+        <p role="status" className="bg-accent p-5 text-lg font-semibold">
           {message}
         </p>
       )}
@@ -194,11 +203,11 @@ export default function PartnerAccountsView() {
         <EmptyBlock>Još nema partnerskih naloga.</EmptyBlock>
       )}
       {partners && partners.length > 0 && (
-        <ul className="border-t-2 border-foreground">
+        <Rows>
           {partners.map((partner) => (
             <PartnerRow key={partner.id} partner={partner} />
           ))}
-        </ul>
+        </Rows>
       )}
       {isAdding && (
         <NewPartnerForm

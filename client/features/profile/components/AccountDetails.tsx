@@ -1,3 +1,4 @@
+import { Panel } from "@/components/ui/Panel";
 import { formatDate, formatMoney } from "@/lib/format";
 import { contractLabel, EMPLOYMENT_LABELS, vatLabel } from "../labels";
 import type { UserProfileResponse } from "../types/profile";
@@ -43,39 +44,34 @@ function getRows({
   };
 }
 
-function DetailList({ title, rows }: { title: string; rows: Row[] }) {
+function DetailList({ rows }: { rows: Row[] }) {
   return (
-    <section>
-      <h2 className="text-2xl font-extrabold tracking-tight">{title}</h2>
-      <dl className="mt-3 border-t-2 border-foreground">
-        {rows.map(([label, value]) => (
-          <div
-            key={label}
-            className="flex flex-wrap justify-between gap-x-6 border-b border-border py-3"
-          >
-            <dt className="text-subtle">{label}</dt>
-            <dd className="font-bold [overflow-wrap:anywhere]">{value}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
+    <dl className="mt-5 grid gap-x-8 gap-y-5 sm:grid-cols-2">
+      {rows.map(([label, value]) => (
+        <div key={label}>
+          <dt className="text-subtle">{label}</dt>
+          <dd className="text-lg leading-snug font-bold [overflow-wrap:anywhere]">
+            {value}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
 export function AccountDetails({ profile }: { profile: UserProfileResponse }) {
   const { main, account } = getRows(profile);
   return (
-    <div className="grid items-start gap-10 lg:grid-cols-2">
+    <>
       {main.length > 0 && (
-        <DetailList
-          title={profile.businessProfile ? "Poslovanje" : "Zaposlenje"}
-          rows={main}
-        />
+        <Panel title={profile.businessProfile ? "Poslovanje" : "Zaposlenje"}>
+          <DetailList rows={main} />
+        </Panel>
       )}
-      <div>
-        <DetailList title="Nalog" rows={account} />
-        <p className="mt-3 text-subtle">Ovi podaci se ne mogu menjati.</p>
-      </div>
-    </div>
+      <Panel title="Nalog" className={main.length > 0 ? "" : "lg:col-span-2"}>
+        <DetailList rows={account} />
+        <p className="mt-5 text-subtle">Ovi podaci se ne mogu menjati.</p>
+      </Panel>
+    </>
   );
 }

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import type { UserRole } from "@/context/AuthContext";
-import { getMainLinks, getSidebarLinks, NavigationLink } from "./navigation";
+import { getMainLinks, getSidebarGroups, NavigationLink } from "./navigation";
 
 interface MobileMenuProps {
   role: `${UserRole}` | undefined;
@@ -80,7 +80,16 @@ export function MobileMenu({ role, isSignedIn }: MobileMenuProps) {
             {isSignedIn && (
               <>
                 <hr className="my-2 border-border" />
-                {getSidebarLinks(role).map(renderLink)}
+                {getSidebarGroups(role).map(({ title, links }) => (
+                  <div key={title ?? ""}>
+                    {title && (
+                      <h2 className="px-3 pt-4 pb-1 text-sm font-semibold text-subtle">
+                        {title}
+                      </h2>
+                    )}
+                    {links.map(renderLink)}
+                  </div>
+                ))}
               </>
             )}
           </nav>

@@ -4,7 +4,13 @@ import type { VehicleDetails } from "../types/assets";
 import styles from "./vehicle-scene.module.css";
 
 interface VehicleSceneProps {
-  vehicle: VehicleDetails | null;
+  vehicle:
+    | (Pick<VehicleDetails, "body_type"> & {
+        fuel_type: `${VehicleDetails["fuel_type"]}`;
+        /** Prazno dok se novo vozilo unosi. */
+        production_year: number | "";
+      })
+    | null;
   className?: string;
 }
 

@@ -8,7 +8,14 @@ import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { Pagination } from "@/components/ui/Pagination";
 import { getApiErrorMessage } from "@/lib/api-error";
-import { AdminPage, EmptyBlock, LoadingBlock, TextButton } from "./admin-ui";
+import {
+  AdminPage,
+  EmptyBlock,
+  LoadingBlock,
+  Row,
+  Rows,
+  TextButton,
+} from "./admin-ui";
 
 const PAGE_SIZE = 20;
 
@@ -30,6 +37,8 @@ interface ResourceViewProps<T extends { id: Id }, Dto> {
   /** Podaci ispod naziva. */
   renderDetails?: (item: T) => ReactNode;
   renderLeading?: (item: T) => ReactNode;
+  /** Broj ili crtež u sredini reda. */
+  renderAside?: (item: T) => ReactNode;
   /** Polja forme; vrednosti se čitaju iz `FormData`, pa svako polje ima `name`. */
   renderFields: (item: T | null) => ReactNode;
   toDto: (form: FormData) => Dto;
@@ -48,6 +57,7 @@ export function ResourceView<T extends { id: Id }, Dto>({
   getName,
   renderDetails,
   renderLeading,
+  renderAside,
   renderFields,
   toDto,
   tabs,
@@ -114,43 +124,36 @@ export function ResourceView<T extends { id: Id }, Dto>({
             <EmptyBlock>Nema rezultata za ovu pretragu.</EmptyBlock>
           )}
           {visible.length > 0 && (
-            <ul className="border-t-2 border-foreground">
+            <Rows>
               {visible.slice(start, start + PAGE_SIZE).map((item) => (
-                <li
+                <Row
                   key={item.id}
-                  className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1 border-b border-border py-3"
-                >
-                  <div className="flex min-w-0 items-center gap-4">
-                    {renderLeading?.(item)}
-                    <div className="min-w-0">
-                      <h2 className="text-lg leading-snug font-bold [overflow-wrap:anywhere]">
-                        {getName(item)}
-                      </h2>
-                      {renderDetails && (
-                        <div className="text-subtle">{renderDetails(item)}</div>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex gap-6">
-                    <TextButton
-                      onClick={() => openForm(item)}
-                      label={`Izmenite: ${getName(item)}`}
-                    >
-                      Izmenite
-                    </TextButton>
-                    <TextButton
-                      onClick={() => {
-                        remove.reset();
-                        setToDelete(item);
-                      }}
-                      label={`Obrišite: ${getName(item)}`}
-                    >
-                      Obrišite
-                    </TextButton>
-                  </div>
-                </li>
+                  title={getName(item)}
+                  leading={renderLeading?.(item)}
+                  details={renderDetails?.(item)}
+                  aside={renderAside?.(item)}
+                  actions={
+                    <>
+                      <TextButton
+                        onClick={() => openForm(item)}
+                        label={`Izmenite: ${getName(item)}`}
+                      >
+                        Izmenite
+                      </TextButton>
+                      <TextButton
+                        onClick={() => {
+                          remove.reset();
+                          setToDelete(item);
+                        }}
+                        label={`Obrišite: ${getName(item)}`}
+                      >
+                        Obrišite
+                      </TextButton>
+                    </>
+                  }
+                />
               ))}
-            </ul>
+            </Rows>
           )}
           <Pagination
             currentPage={currentPage}

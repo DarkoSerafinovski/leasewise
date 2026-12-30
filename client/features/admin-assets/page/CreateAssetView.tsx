@@ -3,6 +3,8 @@
 import React from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
+import { AdminPage } from "@/features/admin/components/admin-ui";
+import { VehiclePreview } from "../components/VehiclePreview";
 import { AssetFormData } from "../types/asset.types";
 import { useCreateAsset } from "../hooks/useCreateAsset";
 import { AssetDetailsStep } from "../components/AssetDetailsStep";
@@ -11,6 +13,8 @@ import { PropertyDetailsStep } from "../components/PropertyDetailsStep";
 import { AssetFeaturesStep } from "../components/AssetFeatureDetailsStep";
 import { AssetMaintenancesStep } from "../components/AssetMaintenancesStep";
 import { AssetInsurancesStep } from "../components/AssetInsurancesStep";
+
+const SECTION = "bg-muted px-5 py-6 sm:px-9 sm:py-8";
 
 export default function CreateAssetView() {
   const router = useRouter();
@@ -61,90 +65,92 @@ export default function CreateAssetView() {
   };
 
   return (
-    <div className="text-foreground">
-      <form onSubmit={handleSubmit} className="max-w-5xl space-y-10">
-        <h1 className="text-4xl leading-none font-extrabold tracking-tight sm:text-5xl">
-          Novo vozilo
-        </h1>
+    <AdminPage title="Novo vozilo">
+      <form
+        onSubmit={handleSubmit}
+        className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]"
+      >
+        <div className="min-w-0 space-y-5">
+          <div className={SECTION}>
+            <AssetDetailsStep
+              name={formData.name}
+              asset_type={formData.asset_type}
+              base_price={formData.base_price}
+              currency={formData.currency}
+              market_category_id={formData.market_category_id}
+              onChange={handleInputChange}
+            />
+          </div>
 
-        <div className="border-t-2 border-foreground pt-5">
-          <AssetDetailsStep
-            name={formData.name}
-            asset_type={formData.asset_type}
-            base_price={formData.base_price}
-            currency={formData.currency}
-            market_category_id={formData.market_category_id}
-            onChange={handleInputChange}
-          />
+          {formData.asset_type === "vehicle" && (
+            <div className={SECTION}>
+              <VehicleDetailsStep
+                vehicle={formData.vehicle}
+                onChange={handleInputChange}
+              />
+            </div>
+          )}
+
+          {formData.asset_type === "property" && (
+            <div className={SECTION}>
+              <PropertyDetailsStep
+                property={formData.property}
+                onChange={handleInputChange}
+              />
+            </div>
+          )}
+
+          {formData.asset_type && (
+            <>
+              <div className={SECTION}>
+                <AssetFeaturesStep
+                  assetFeatures={formData.assetFeatures}
+                  asset_type={formData.asset_type}
+                  currency={formData.currency}
+                  onChange={handleInputChange}
+                />
+              </div>
+
+              <div className={SECTION}>
+                <AssetMaintenancesStep
+                  maintenances={formData.maintenances}
+                  asset_type={formData.asset_type}
+                  currency={formData.currency}
+                  onChange={handleInputChange}
+                />
+              </div>
+
+              <div className={SECTION}>
+                <AssetInsurancesStep
+                  insurances={formData.insurances}
+                  asset_type={formData.asset_type}
+                  currency={formData.currency}
+                  onChange={handleInputChange}
+                />
+              </div>
+
+              {error && (
+                <p role="alert" className="font-semibold text-danger">
+                  {error}
+                </p>
+              )}
+              <div className="flex flex-wrap gap-3">
+                <Button type="submit" isLoading={loading}>
+                  Sačuvajte vozilo
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => router.push("/assets")}
+                >
+                  Odustanite
+                </Button>
+              </div>
+            </>
+          )}
         </div>
-
-        {formData.asset_type === "vehicle" && (
-          <div className="border-t-2 border-foreground pt-5">
-            <VehicleDetailsStep
-              vehicle={formData.vehicle}
-              onChange={handleInputChange}
-            />
-          </div>
-        )}
-
-        {formData.asset_type === "property" && (
-          <div className="border-t-2 border-foreground pt-5">
-            <PropertyDetailsStep
-              property={formData.property}
-              onChange={handleInputChange}
-            />
-          </div>
-        )}
-
-        {formData.asset_type && (
-          <>
-            <div className="border-t-2 border-foreground pt-5">
-              <AssetFeaturesStep
-                assetFeatures={formData.assetFeatures}
-                asset_type={formData.asset_type}
-                currency={formData.currency}
-                onChange={handleInputChange}
-              />
-            </div>
-
-            <div className="border-t-2 border-foreground pt-5">
-              <AssetMaintenancesStep
-                maintenances={formData.maintenances}
-                asset_type={formData.asset_type}
-                currency={formData.currency}
-                onChange={handleInputChange}
-              />
-            </div>
-
-            <div className="border-t-2 border-foreground pt-5">
-              <AssetInsurancesStep
-                insurances={formData.insurances}
-                asset_type={formData.asset_type}
-                currency={formData.currency}
-                onChange={handleInputChange}
-              />
-            </div>
-
-            {error && (
-              <p role="alert" className="font-semibold text-danger">
-                {error}
-              </p>
-            )}
-            <div className="flex flex-wrap gap-3">
-              <Button type="submit" isLoading={loading}>
-                Sačuvajte vozilo
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => router.push("/assets")}
-              >
-                Odustanite
-              </Button>
-            </div>
-          </>
-        )}
+        <VehiclePreview form={formData} />
       </form>
-    </div>
+    </AdminPage>
   );
 }

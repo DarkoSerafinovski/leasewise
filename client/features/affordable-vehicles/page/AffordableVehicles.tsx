@@ -10,6 +10,7 @@ import { useProfile } from "@/features/profile/hooks/useProfile";
 import { isClientRole } from "@/lib/roles";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { BudgetForm, SAVINGS_LIMITS } from "../components/BudgetForm";
+import { MonthlyCost } from "../components/MonthlyCost";
 import { OutOfReach } from "../components/OutOfReach";
 import { getVehicleHref, VehicleGroup } from "../components/VehicleGroup";
 import { useAffordableVehicles } from "../hooks/useAffordableVehicles";
@@ -49,13 +50,13 @@ const GROUPS: Array<{
     status: "self_funded",
     title: "Rate plaća vaš uloženi novac",
     description:
-      "Posle učešća vam ostaje dovoljno da uloženi novac plaća celu ratu.",
+      "Posle učešća vam ostaje dovoljno da uloženi novac plaća celu ratu. Vi dajete samo za servise i osiguranje.",
   },
   {
     status: "with_contribution",
-    title: "Možete, uz doplatu svakog meseca",
+    title: "Deo rate plaćate vi",
     description:
-      "Učešće je izabrano tako da mesečno dajete najmanje. Ostatak ušteđevine je uložen i plaća deo rate.",
+      "Ostatak ušteđevine posle učešća je uložen i plaća deo rate, a razliku dajete svakog meseca. Učešće smo izabrali tako da ona bude najmanja.",
   },
   {
     status: "cash_only",
@@ -64,6 +65,21 @@ const GROUPS: Array<{
       "Ušteđevina pokriva cenu, ali nema ponude čija rata staje u vaš mesečni iznos i primanja.",
   },
 ];
+
+/** Dva koraka pre mesečnog iznosa: šta se plaća odmah i šta radi ostatak. */
+function describeSavings({ plan, total_price }: AffordableVehicle): string {
+  if (!plan) {
+    return `Ušteđevinom ga plaćate odmah, ceo iznos od ${formatEuros(total_price)}.`;
+  }
+  const { upfront, invested, monthlyPayment, contribution } = plan;
+  const start = `Od ušteđevine odmah dajete ${formatEuros(upfront)}`;
+  if (invested < 1) return `${start}, pa ratu plaćate sami.`;
+  return `${start}, a ${formatEuros(invested)} ulažete. Taj novac svakog meseca plaća ${
+    contribution === 0
+      ? `celu ratu od ${formatEuros(monthlyPayment)}`
+      : "deo rate"
+  }.`;
+}
 
 /** Najskuplje vozilo koje može; auto se menja dok korisnik pomera klizače. */
 function BestVehicle({
@@ -91,8 +107,7 @@ function BestVehicle({
             <Link href={getVehicleHref(best, months)} prefetch={false}>
               {best.vehicle.make} {best.vehicle.model}
             </Link>{" "}
-            od {formatEuros(best.total_price)}, uz{" "}
-            {formatEuros(best.monthlyFromPocket ?? 0)} mesečno iz džepa.
+            od {formatEuros(best.total_price)}. {describeSavings(best)}
           </p>
         ) : (
           <p className={styles.bestText}>
@@ -100,8 +115,11 @@ function BestVehicle({
           </p>
         )}
       </div>
-      <div key={best?.id} className={styles.bestCar}>
-        <Car body={best?.vehicle.body_type} viewBox="0 -60 1000 400" />
+      <div className={styles.bestScene}>
+        {best && <MonthlyCost item={best} />}
+        <div key={best?.id} className={styles.bestCar}>
+          <Car body={best?.vehicle.body_type} viewBox="0 -60 1000 400" />
+        </div>
       </div>
     </div>
   );

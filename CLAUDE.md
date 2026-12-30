@@ -89,7 +89,7 @@ Platforma za simulaciju finansiranja imovine (vozila, nekretnine): lizing/kredit
 
 - Alat „Koji auto mogu“ (`/koji-auto`, `POST /market/affordable-vehicles`): ušteđevina, mesečni iznos i rok daju ceo katalog podeljen na `self_funded`, `with_contribution`, `cash_only` i `out_of_reach`. Ruta je `@Public()` (90/min), ništa ne čuva, a POST je da iznosi ne bi ostali u adresi i logovima.
   - Obračun je `common/finance/affordability.ts`. Self-funding se srazmerno menja sa iznosom, pa se ušteđevina za 1 € rate računa jednom po roku (`savingsPerInstallmentEuro`, preko `self-funding-path.ts`, rezerva 2 rate) i važi za sva vozila.
-  - U mesečni iznos ulaze doplata za ratu, servisi i osiguranje, a gorivo ne. Bira se plan sa najmanjom doplatom. Zakup ulazi samo uz `includeRental`.
+  - U mesečni iznos ulaze doplata za ratu, servisi i osiguranje, a gorivo ne (`fuelMonthly` je samo procena uz 1.000 km mesečno). Od čega se iznos sastoji prikazuje samo `MonthlyCost`, na vrhu i na karticama. Bira se plan sa najmanjom doplatom. Zakup ulazi samo uz `includeRental`.
   - Uslovi za ponudu (`isEligible` u handleru) ponavljaju pravila iz `FindEligibleProductsForAssetHandler` u memoriji, pa se menjaju na oba mesta.
   - Primanja (`monthlyIncome`, `monthlyDebt`, `isBusiness`) nisu obavezna. Kada su uneta, odbacuju se planovi čija cela rata prelazi granicu iz `assessCreditCapacity`, a `isLimitedByIncome` kaže da je to jedini razlog. Prijavljenom korisniku se uzimaju sa profila (`monthlyIncome` i `monthlyObligations` iz `GET /users/me`).
   - Prinos je stalan. Verovatnoću uspeha daje tek simulacija, na koju kartica vodi sa popunjenim učešćem i rokom.
@@ -110,7 +110,7 @@ Platforma za simulaciju finansiranja imovine (vozila, nekretnine): lizing/kredit
   - Boja brenda je `primary`/`brand`: plava danju, žuta noću. Zelena (`success`) je samo za dobar ishod (dobit, odobreno, aktivno), nikad za dugmad i linkove.
   - Tekst na `primary` je uvek `text-primary-foreground`, jer je `text-white` nečitljiv na žutoj.
   - Nema zaobljenja, senki, gradijenata ni natpisa velikim slovima. Font je Onest (`app/layout.tsx`).
-  - Klasa `.band` (puna plava površina) je samo za glavni zaključak simulacije (`VerdictCard`).
+  - Klasa `.band` (puna plava površina) je samo za glavni zaključak simulacije (`VerdictCard`), za scenu na pregledu (`SimulationStage`, kod administratora `PlatformStage`) i za mesečni račun na profilu (`FinanceSection`). Ostale celine naloga su na mekoj podlozi, `components/ui/Panel.tsx`.
   - Nacrtano vozilo je `VehicleScene`: podloga označava gorivo, a oblik je karoserija iz baze (`vehicles.body_type`). Nova karoserija se dodaje u `BodyType` na serveru (uz migraciju), pa u `Car.tsx` i `BODY_TYPE_LABELS`. Ponude ređa `rankOffers`, od najniže rate koju računa server.
   - Katalog: stanje i upit filtera su u `catalog-filters.ts`, a vozila se čitaju preko `hooks/useVehicles.ts` (TanStack Query, ključevi `queryKeys.assets`). Unos i izmena vozila invalidiraju `queryKeys.assets.all`.
   - Prozori koriste `components/ui/Modal.tsx` (`<dialog>`, prikazuje se samo dok je otvoren). Rata jedne ponude za vozilo stiže sa servera preko `useOfferEstimate`, a kamata se prikazuje preko `getContractRatePct` (nominalna + indeks), nikad samo `nominal_interest_rate`.
@@ -124,11 +124,15 @@ Platforma za simulaciju finansiranja imovine (vozila, nekretnine): lizing/kredit
     - Odgovori `horizon` i `loss_capacity` se čuvaju, pa `assessSuitability` upozorava kada plan traje duže od roka iz upitnika i, samo kod self-fundinga, kada korisnik ne može sam da plaća ratu.
     - Upitnik važi godinu dana. `renewalReason` (`expired` / `new_question`) i `horizonMonths` daje server (`modules/profiles/risk-profile-view.ts`), a tekst je u `renewal-text.ts`. Podsetnik je `RiskProfileNote` i ne menja ocenu podobnosti.
     `portfolio-preview` vraća `riskScore`, a klijent ga poredi sa nivoom samo preko `fitsRiskProfile`. Upitnik se nudi na strani portfolija i pre prvog self-fundinga. Kolona `preferred_asset_classes` se više ne koristi.
-  - Početna naloga je pregled `/dashboard` (`features/dashboard`): poslednja simulacija, tri podatka sa sledećim korakom i poređenje sa kešom. Lični i finansijski podaci su na `/dashboard/profile`. Izmena je forma na mestu (`IndividualForm` / `BusinessForm`), a čuvanje osvežava i ponude.
+  - Početna naloga je pregled `/dashboard` (`features/dashboard`): scena sa izabranom simulacijom (`SimulationStage`, podrazumevano poslednja) i do šest vozila za izbor. Izabrano vozilo menja i mesečni račun ispod (`BudgetPanel`, `getBudget`), koji je samo prikaz: rate i prihod dolaze sa servera, a 40% je isti savet kao `CAUTION_DTI_PCT`. Podaci su na podlozi `muted`, bez okvira. Lični i finansijski podaci su na `/dashboard/profile`, gde se koliko ostaje posle obaveza računa istim `getBudget`. Izmena je forma na mestu (`IndividualForm` / `BusinessForm`), a čuvanje osvežava i ponude.
   - Strana dokumenata ima jedan red po vrsti (`user-documents/document-rows.ts`), stanje daje poslednji poslat dokument, a slanje je u samom redu. Vrsta ima `audience` (svi, fizička lica, firme), koju bira administrator: `GET /documents/types` i slanje je proveravaju preko `audiencesForRole`.
   - Razlika u odnosu na keš računa se samo preko `getCashAdvantage` (`report/report-data.ts`), u listi, na pregledu i u zaključku.
 
+- Administratorski pregled (`/admin`, `AdminView`): scena sa poslednjih 30 dana (`PlatformStage`, isti brojevi kao `/admin/statistika`), posao koji čeka (`WaitingPanel`) i promenljive kamate (`RatesPanel`). Oblik vozila stiže kao `bodyType` iz `AnalyticsQueries.topVehicles`.
 - Administratorske strane koriste okvir iz `features/admin/components/admin-ui.tsx` (`AdminPage`, `Segmented`, `TextButton`). Jednostavan spisak (naziv i nekoliko polja) je `ResourceView` + `useAdminResource`: lista, unos u prozoru, brisanje uz potvrdu i osvežavanje keša. Nov spisak se ne piše ručno.
+  - Spisak su `Rows` i `Row` (meka podloga, bez okvira), a filteri idu u `FilterPanel`. Broj ili crtež u redu ide u `aside` (`renderAside` u `ResourceView`).
+  - Unos vozila i proizvoda ima pregled uživo (`VehiclePreview`, `ProductSummary`); `ProductSummary` je isti sadržaj kao na kartici u spisku.
+  - Administratorski meni je podeljen u grupe (`ADMIN_GROUPS` u `navigation.ts`), pa nova strana ide u odgovarajuću grupu.
 
 - „Ako dođe kriza“ (`common/finance/crisis-test.ts`, uz svaku simulaciju, i bez self-fundinga): krize 2008. i 2020. od prvog meseca plana, i pad ulaganja 15% uz kamatu +2 p.p. (samo promenljiva).
   - Stvarna mesečna kretanja po klasama, u evrima, su konstante u `crisis-history.ts`, pa nema poziva spoljnom servisu. Kripto 2008. nije postojao, pa se uzima pad iz 2018. Nepoznata klasa se računa kao akcije.

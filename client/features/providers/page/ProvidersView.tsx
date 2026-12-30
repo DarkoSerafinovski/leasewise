@@ -18,7 +18,7 @@ function ProviderLogo({ provider }: { provider: Provider }) {
     return (
       <span
         aria-hidden="true"
-        className="flex h-12 w-12 shrink-0 items-center justify-center bg-accent font-bold"
+        className="flex h-12 w-12 shrink-0 items-center justify-center bg-accent-strong font-bold"
       >
         {provider.name.slice(0, 2).toUpperCase()}
       </span>
@@ -30,7 +30,7 @@ function ProviderLogo({ provider }: { provider: Provider }) {
       alt=""
       width={48}
       height={48}
-      className="h-12 w-12 shrink-0 object-contain"
+      className="h-12 w-12 shrink-0 bg-white object-contain p-1"
       unoptimized
     />
   );

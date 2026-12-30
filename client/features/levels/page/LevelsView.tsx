@@ -15,6 +15,8 @@ const loadOptions = async () =>
   (await api.get<InvestmentProfileOptions>("/investment-profiles/options"))
     .data;
 
+const MAX_ACCESS_LEVEL = 5;
+
 const TITLE = "Nivoi rizika i iskustva";
 const LEAD =
   "Upitnik o riziku svrstava korisnika u jedan od ovih nivoa, a portfolio se poredi sa najvećim rizikom za taj nivo.";
@@ -38,16 +40,22 @@ function RiskLevels({ tabs }: { tabs: ReactNode }) {
       emptyText="Još nema nivoa rizika."
       resource={resource}
       getName={(item) => item.name}
-      renderDetails={(item) => (
-        <>
-          Rizik najviše{" "}
-          <strong className="text-foreground">
-            {formatNumber(item.max_risk_score)}
-          </strong>
-          {item.description && (
-            <span className="block max-w-[70ch]">{item.description}</span>
-          )}
-        </>
+      renderDetails={(item) => item.description}
+      renderAside={(item) => (
+        <div className="w-full sm:w-56">
+          <p className="flex items-baseline justify-between gap-4">
+            <span className="text-subtle">Rizik najviše</span>
+            <strong className="text-xl tabular-nums">
+              {formatNumber(item.max_risk_score)}
+            </strong>
+          </p>
+          <div aria-hidden="true" className="mt-1.5 h-3 bg-accent-strong">
+            <div
+              className="h-full bg-primary"
+              style={{ width: `${Number(item.max_risk_score) * 100}%` }}
+            />
+          </div>
+        </div>
       )}
       renderFields={(item) => (
         <>
@@ -106,7 +114,23 @@ function ExperienceLevels({ tabs }: { tabs: ReactNode }) {
       emptyText="Još nema nivoa iskustva."
       resource={resource}
       getName={(item) => item.name}
-      renderDetails={(item) => `Stepen ${item.access_level} od 5`}
+      renderAside={(item) => (
+        <div className="w-full sm:w-56">
+          <p className="text-subtle">
+            Stepen{" "}
+            <strong className="text-foreground">{item.access_level}</strong> od{" "}
+            {MAX_ACCESS_LEVEL}
+          </p>
+          <div aria-hidden="true" className="mt-1.5 flex gap-1">
+            {Array.from({ length: MAX_ACCESS_LEVEL }, (_, index) => (
+              <span
+                key={index}
+                className={`h-3 grow ${index < item.access_level ? "bg-primary" : "bg-accent-strong"}`}
+              />
+            ))}
+          </div>
+        </div>
+      )}
       renderFields={(item) => (
         <>
           <Input

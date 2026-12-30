@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
 
 interface AdminPageProps {
   title: string;
@@ -50,7 +51,73 @@ export function LoadingBlock() {
 }
 
 export function EmptyBlock({ children }: { children: ReactNode }) {
-  return <p className="border-2 border-border p-8 text-lg">{children}</p>;
+  return <p className="bg-muted p-8 text-lg">{children}</p>;
+}
+
+/** Filteri iznad spiska. */
+export function FilterPanel({ children }: { children: ReactNode }) {
+  return <search className="block bg-muted p-5 sm:p-7">{children}</search>;
+}
+
+/** Spisak na mekoj podlozi, svaki red je zasebna celina. */
+export function Rows({ children }: { children: ReactNode }) {
+  return <ul className="grid gap-2">{children}</ul>;
+}
+
+interface RowProps {
+  title: string;
+  leading?: ReactNode;
+  /** Podaci ispod naziva. */
+  details?: ReactNode;
+  /** Broj ili crtež u sredini reda. */
+  aside?: ReactNode;
+  actions: ReactNode;
+  /** Poruke ispod reda. */
+  children?: ReactNode;
+}
+
+export function Row({
+  title,
+  leading,
+  details,
+  aside,
+  actions,
+  children,
+}: RowProps) {
+  return (
+    <li className="bg-muted px-5 py-4 sm:px-7">
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
+        <div className="flex min-w-0 grow basis-72 items-center gap-4">
+          {leading}
+          <div className="min-w-0">
+            <h2 className="text-lg leading-snug font-bold [overflow-wrap:anywhere]">
+              {title}
+            </h2>
+            {details && (
+              <div className="[overflow-wrap:anywhere] text-subtle">
+                {details}
+              </div>
+            )}
+          </div>
+        </div>
+        {aside}
+        <div className="flex flex-wrap gap-x-6">{actions}</div>
+      </div>
+      {children}
+    </li>
+  );
+}
+
+/** Kvadrat sa ikonom ispred naziva. */
+export function RowIcon({ icon: Icon }: { icon: LucideIcon }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-12 w-12 shrink-0 items-center justify-center bg-accent-strong"
+    >
+      <Icon className="h-6 w-6" />
+    </span>
+  );
 }
 
 interface TextButtonProps {

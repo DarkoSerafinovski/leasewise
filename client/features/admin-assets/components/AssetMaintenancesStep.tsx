@@ -105,7 +105,7 @@ export const AssetMaintenancesStep: React.FC<AssetMaintenancesStepProps> = ({
 
       <div className="space-y-4">
         {maintenances.length === 0 ? (
-          <div className="border-2 border-border p-6">
+          <div className="bg-card p-6">
             <p className="font-semibold">Nema unetog održavanja.</p>
             <p className="mt-1 text-subtle">
               Kliknite na dugme iznad da dodate prvo.

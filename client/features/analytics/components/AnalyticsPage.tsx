@@ -24,8 +24,8 @@ export function AnalyticsSection({
   children: ReactNode;
 }) {
   return (
-    <section>
-      <h2 className="text-3xl leading-tight font-extrabold tracking-tight">
+    <section className="bg-muted px-5 py-6 sm:px-9 sm:py-8">
+      <h2 className="text-2xl leading-tight font-extrabold tracking-tight">
         {title}
       </h2>
       {lead && <p className="mt-1 max-w-prose text-subtle">{lead}</p>}
@@ -69,10 +69,10 @@ export function AnalyticsPage<T extends { visitsSince: string | null }>({
       {data && (
         <div
           aria-busy={isPlaceholderData}
-          className={`space-y-14 ${isPlaceholderData ? "opacity-60" : ""}`}
+          className={`space-y-5 ${isPlaceholderData ? "opacity-60" : ""}`}
         >
           {children(data)}
-          <p className="max-w-prose border-t border-border pt-4 text-subtle">
+          <p className="max-w-prose pt-3 text-subtle">
             Čuva se samo koliko je puta nešto otvoreno tog dana, bez imena,
             uređaja i IP adrese. Zato isti kupac može biti izbrojan više puta.
             {data.visitsSince &&

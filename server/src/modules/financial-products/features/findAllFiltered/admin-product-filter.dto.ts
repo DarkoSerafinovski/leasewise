@@ -1,5 +1,5 @@
 import { IsEnum, IsBoolean, IsOptional, IsUUID } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform } from 'class-transformer';
 import { AssetType } from 'src/common/entities/asset.entity';
 import { ProductType } from 'src/common/entities/financial-product.entity';
 
@@ -9,7 +9,7 @@ export class AdminProductFilterDto {
   product_type?: ProductType;
 
   @IsOptional()
-  @Type(() => Boolean)
+  @Transform(({ value }) => value === 'true' || value === true)
   @IsBoolean()
   is_active?: boolean;
 

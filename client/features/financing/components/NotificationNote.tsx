@@ -10,7 +10,7 @@ export function NotificationNote() {
   const page = getNotificationPage(latest, undefined);
 
   return (
-    <section className="flex flex-wrap items-center justify-between gap-4 border-2 border-foreground p-5">
+    <section className="flex flex-wrap items-center justify-between gap-4 bg-brand-soft px-5 py-4 sm:px-9">
       <div className="max-w-prose">
         <h2 className="text-xl font-extrabold tracking-tight">
           {latest.title}

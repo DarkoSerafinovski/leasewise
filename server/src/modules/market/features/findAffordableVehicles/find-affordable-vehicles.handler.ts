@@ -22,6 +22,7 @@ import {
   calculateMonthlyHoldingCosts,
   projectAssetResidualValue,
 } from 'src/common/finance/tco';
+import { estimateMonthlyFuel } from 'src/common/finance/vehicle-cost';
 import type { SimilarVehicle } from '../findSimilarVehicles/find-similar-vehicles.handler';
 import type { FindAffordableVehiclesDto } from './find-affordable-vehicles.dto';
 
@@ -30,7 +31,17 @@ export type AffordableVehicle = SimilarVehicle &
   VehicleAffordability & {
     /** Bez kaska su troškovi držanja niži nego kod ostalih vozila. */
     hasKasko: boolean;
+    /** Delovi `holdingMonthly`. Servisi su 0 i kada nisu uneti u katalog. */
+    maintenanceMonthly: number;
+    insuranceMonthly: number;
+    /** Samo za prikaz, uz `FUEL_KM_PER_MONTH`; ne ulazi u mesečni iznos. */
+    fuelMonthly: number;
   };
+
+/** Piše i na strani, pa se menja zajedno sa `MonthlyCost.tsx`. */
+const FUEL_KM_PER_MONTH = 1_000;
+
+const round = (value: number) => Math.round(value * 100) / 100;
 
 const STATUS_ORDER: AffordabilityStatus[] = [
   'self_funded',
@@ -129,6 +140,7 @@ export class FindAffordableVehiclesHandler {
         const age = currentYear - vehicle.production_year;
         const { asset_id, make, model, production_year, fuel_type, body_type } =
           vehicle;
+        const holding = calculateMonthlyHoldingCosts(asset);
         return [
           {
             id: asset.id,
@@ -145,11 +157,15 @@ export class FindAffordableVehiclesHandler {
             hasKasko: (asset.insurances ?? []).some(
               ({ insurance_type }) => insurance_type === InsuranceType.KASKO,
             ),
+            maintenanceMonthly: round(holding.monthlyMaintenance),
+            insuranceMonthly: round(holding.monthlyInsurance),
+            fuelMonthly: round(
+              estimateMonthlyFuel(fuel_type, FUEL_KM_PER_MONTH),
+            ),
             ...assessAffordability(
               {
                 price,
-                holdingMonthly:
-                  calculateMonthlyHoldingCosts(asset).monthlyTotal,
+                holdingMonthly: holding.monthlyTotal,
                 vehicleValueAt: (month) =>
                   projectAssetResidualValue(asset, price, month),
               },
