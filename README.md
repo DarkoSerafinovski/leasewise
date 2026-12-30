@@ -7,6 +7,8 @@ Platforma za simulaciju finansiranja imovine (vozila, nekretnine). Poredi kupovi
 | `server/` | NestJS 11, TypeORM (migracije), PostgreSQL 15, JWT i refresh token u httpOnly cookie-jima, PDFKit (DejaVu font), Groq LLM, Jest |
 | `client/` | Next.js 16 (App Router), React 19, TanStack Query, Tailwind 4, Recharts |
 
+**Učite softver ili ga pokazujete nekome?** Krenite od [`UPUTSTVO.md`](UPUTSTVO.md): pojmovi, primer sa brojevima, vodič po ulogama i pitanja za odbranu.
+
 Arhitektura, pravila za izmene i istorija faza su u [`CLAUDE.md`](CLAUDE.md), a početna analiza u [`ANALIZA_PROJEKTA.md`](ANALIZA_PROJEKTA.md).
 
 ## Pokretanje (Docker Compose)
